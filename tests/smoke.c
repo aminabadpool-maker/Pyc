@@ -18,6 +18,9 @@ int main(void) {
     assert(pyc_sum(c, &sum_val) == 0 && sum_val == 12.0f);
     assert(pyc_mean(c, &mean_val) == 0 && mean_val == 2.0f);
 
+    float mse_val = 0.0f;
+    assert(pyc_mse(c, a, &mse_val) == 0 && fabsf(mse_val - 1.0f) < 1e-6f);
+
     assert(pyc_sub(c, a, b) == 0);
     assert(b->data[0] == 1.0f && b->data[5] == 1.0f);
 

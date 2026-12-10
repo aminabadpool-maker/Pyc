@@ -235,3 +235,24 @@ int pyc_mean(const PycTensor *t, float *out) {
     *out = s / (float)t->size;
     return 0;
 }
+
+int pyc_mse(const PycTensor *pred, const PycTensor *target, float *out) {
+    if (!pred || !target || !out || !pred->data || !target->data) {
+        return -1;
+    }
+    if (!pred->shape || !target->shape || pred->ndim != target->ndim || pred->size != target->size || pred->size == 0) {
+        return -1;
+    }
+    for (size_t i = 0; i < pred->ndim; i++) {
+        if (pred->shape[i] != target->shape[i]) {
+            return -1;
+        }
+    }
+    float acc = 0.0f;
+    for (size_t i = 0; i < pred->size; i++) {
+        float diff = pred->data[i] - target->data[i];
+        acc += diff * diff;
+    }
+    *out = acc / (float)pred->size;
+    return 0;
+}

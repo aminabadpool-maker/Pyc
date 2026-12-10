@@ -31,5 +31,6 @@ void       pyc_relu(PycTensor *t);
 int        pyc_sigmoid(const PycTensor *t, PycTensor *out);
 int        pyc_sum(const PycTensor *t, float *out);
 int        pyc_mean(const PycTensor *t, float *out);
+int        pyc_mse(const PycTensor *pred, const PycTensor *target, float *out);
 
 #endif
