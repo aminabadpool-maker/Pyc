@@ -1,4 +1,5 @@
 #include "pyc.h"
+#include <math.h>
 
 static int check_same_shape_3(const PycTensor *a, const PycTensor *b, const PycTensor *out) {
     if (!a || !b || !out || !a->data || !b->data || !out->data) {
@@ -12,6 +13,21 @@ static int check_same_shape_3(const PycTensor *a, const PycTensor *b, const PycT
     }
     for (size_t i = 0; i < a->ndim; i++) {
         if (a->shape[i] != b->shape[i] || a->shape[i] != out->shape[i]) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
+static int check_same_shape_2(const PycTensor *t, const PycTensor *out) {
+    if (!t || !out || !t->data || !out->data) {
+        return -1;
+    }
+    if (!t->shape || !out->shape || t->ndim != out->ndim || t->size != out->size) {
+        return -1;
+    }
+    for (size_t i = 0; i < t->ndim; i++) {
+        if (t->shape[i] != out->shape[i]) {
             return -1;
         }
     }
@@ -99,16 +115,8 @@ int pyc_mul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
 }
 
 int pyc_scale(const PycTensor *t, float alpha, PycTensor *out) {
-    if (!t || !out || !t->data || !out->data) {
+    if (check_same_shape_2(t, out) != 0) {
         return -1;
-    }
-    if (!t->shape || !out->shape || t->ndim != out->ndim || t->size != out->size) {
-        return -1;
-    }
-    for (size_t i = 0; i < t->ndim; i++) {
-        if (t->shape[i] != out->shape[i]) {
-            return -1;
-        }
     }
     for (size_t i = 0; i < t->size; i++) {
         out->data[i] = t->data[i] * alpha;
@@ -194,6 +202,17 @@ void pyc_relu(PycTensor *t) {
             t->data[i] = 0.0f;
         }
     }
+}
+
+int pyc_sigmoid(const PycTensor *t, PycTensor *out) {
+    if (check_same_shape_2(t, out) != 0) {
+        return -1;
+    }
+    for (size_t i = 0; i < t->size; i++) {
+        float x = t->data[i];
+        out->data[i] = 1.0f / (1.0f + expf(-x));
+    }
+    return 0;
 }
 
 int pyc_sum(const PycTensor *t, float *out) {
