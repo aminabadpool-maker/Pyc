@@ -14,6 +14,8 @@ typedef struct {
 
 PycTensor *pyc_zeros(size_t ndim, const size_t *shape);
 PycTensor *pyc_ones(size_t ndim, const size_t *shape);
+PycTensor *pyc_reshape(const PycTensor *t, size_t ndim, const size_t *new_shape);
+PycTensor *pyc_transpose(const PycTensor *t);
 void       pyc_free(PycTensor *t);
 
 int        pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out);

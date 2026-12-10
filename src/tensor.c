@@ -19,6 +19,14 @@ static size_t compute_size(size_t ndim, const size_t *shape) {
     return total;
 }
 
+static void fill_contiguous_strides(size_t ndim, const size_t *shape, size_t *strides) {
+    size_t stride = 1;
+    for (size_t i = ndim; i > 0; i--) {
+        strides[i - 1] = stride;
+        stride *= shape[i - 1];
+    }
+}
+
 static PycTensor *pyc_alloc_tensor(size_t ndim, const size_t *shape, float fill_val) {
     size_t size = compute_size(ndim, shape);
     if (size == 0) {
@@ -45,12 +53,7 @@ static PycTensor *pyc_alloc_tensor(size_t ndim, const size_t *shape, float fill_
     for (size_t i = 0; i < ndim; i++) {
         t->shape[i] = shape[i];
     }
-
-    size_t stride = 1;
-    for (size_t i = ndim; i > 0; i--) {
-        t->strides[i - 1] = stride;
-        stride *= shape[i - 1];
-    }
+    fill_contiguous_strides(ndim, shape, t->strides);
 
     for (size_t i = 0; i < size; i++) {
         t->data[i] = fill_val;
@@ -65,6 +68,68 @@ PycTensor *pyc_zeros(size_t ndim, const size_t *shape) {
 
 PycTensor *pyc_ones(size_t ndim, const size_t *shape) {
     return pyc_alloc_tensor(ndim, shape, 1.0f);
+}
+
+PycTensor *pyc_reshape(const PycTensor *t, size_t ndim, const size_t *new_shape) {
+    if (!t || !t->data || !new_shape || ndim == 0) {
+        return NULL;
+    }
+    size_t new_size = compute_size(ndim, new_shape);
+    if (new_size == 0 || new_size != t->size) {
+        return NULL;
+    }
+
+    PycTensor *view = (PycTensor *)calloc(1, sizeof(PycTensor));
+    if (!view) {
+        return NULL;
+    }
+
+    view->shape = (size_t *)malloc(ndim * sizeof(size_t));
+    view->strides = (size_t *)malloc(ndim * sizeof(size_t));
+    if (!view->shape || !view->strides) {
+        pyc_free(view);
+        return NULL;
+    }
+
+    view->data = t->data;
+    view->ndim = ndim;
+    view->size = t->size;
+    view->owns_data = 0;
+
+    for (size_t i = 0; i < ndim; i++) {
+        view->shape[i] = new_shape[i];
+    }
+    fill_contiguous_strides(ndim, new_shape, view->strides);
+    return view;
+}
+
+PycTensor *pyc_transpose(const PycTensor *t) {
+    if (!t || !t->data || t->ndim != 2 || !t->shape || !t->strides) {
+        return NULL;
+    }
+
+    PycTensor *view = (PycTensor *)calloc(1, sizeof(PycTensor));
+    if (!view) {
+        return NULL;
+    }
+
+    view->shape = (size_t *)malloc(2 * sizeof(size_t));
+    view->strides = (size_t *)malloc(2 * sizeof(size_t));
+    if (!view->shape || !view->strides) {
+        pyc_free(view);
+        return NULL;
+    }
+
+    view->data = t->data;
+    view->ndim = 2;
+    view->size = t->size;
+    view->owns_data = 0;
+
+    view->shape[0] = t->shape[1];
+    view->shape[1] = t->shape[0];
+    view->strides[0] = t->strides[1];
+    view->strides[1] = t->strides[0];
+    return view;
 }
 
 void pyc_free(PycTensor *t) {
