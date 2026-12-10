@@ -29,6 +29,7 @@ int        pyc_dot(const PycTensor *a, const PycTensor *b, float *out);
 int        pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out);
 void       pyc_relu(PycTensor *t);
 int        pyc_sigmoid(const PycTensor *t, PycTensor *out);
+int        pyc_tanh(const PycTensor *t, PycTensor *out);
 int        pyc_sum(const PycTensor *t, float *out);
 int        pyc_mean(const PycTensor *t, float *out);
 int        pyc_mse(const PycTensor *pred, const PycTensor *target, float *out);

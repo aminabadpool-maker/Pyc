@@ -80,12 +80,14 @@ int main(void) {
     pyc_relu(mc);
     assert(mc->data[0] == 0.0f);
 
-    PycTensor *sig_in = pyc_zeros(2, m_out);
-    PycTensor *sig_out = pyc_zeros(2, m_out);
-    assert(sig_in && sig_out && pyc_sigmoid(sig_in, sig_out) == 0);
-    assert(fabsf(sig_out->data[0] - 0.5f) < 1e-6f);
-    pyc_free(sig_out);
-    pyc_free(sig_in);
+    PycTensor *act_in = pyc_zeros(2, m_out);
+    PycTensor *act_out = pyc_zeros(2, m_out);
+    assert(act_in && act_out);
+    assert(pyc_sigmoid(act_in, act_out) == 0 && fabsf(act_out->data[0] - 0.5f) < 1e-6f);
+    act_in->data[0] = 1.0f;
+    assert(pyc_tanh(act_in, act_out) == 0 && fabsf(act_out->data[0] - tanhf(1.0f)) < 1e-6f);
+    pyc_free(act_out);
+    pyc_free(act_in);
 
     pyc_free(res); pyc_free(rhs); pyc_free(orig_t); pyc_free(orig);
     pyc_free(tr); pyc_free(r);

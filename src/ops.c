@@ -215,6 +215,16 @@ int pyc_sigmoid(const PycTensor *t, PycTensor *out) {
     return 0;
 }
 
+int pyc_tanh(const PycTensor *t, PycTensor *out) {
+    if (check_same_shape_2(t, out) != 0) {
+        return -1;
+    }
+    for (size_t i = 0; i < t->size; i++) {
+        out->data[i] = tanhf(t->data[i]);
+    }
+    return 0;
+}
+
 int pyc_sum(const PycTensor *t, float *out) {
     if (!t || !out || !t->data || t->size == 0) {
         return -1;
