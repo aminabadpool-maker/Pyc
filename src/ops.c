@@ -76,6 +76,16 @@ int pyc_scale(const PycTensor *t, float alpha, PycTensor *out) {
     return 0;
 }
 
+int pyc_axpy(float alpha, const PycTensor *x, const PycTensor *y, PycTensor *out) {
+    if (check_same_shape_3(x, y, out) != 0) {
+        return -1;
+    }
+    for (size_t i = 0; i < x->size; i++) {
+        out->data[i] = alpha * x->data[i] + y->data[i];
+    }
+    return 0;
+}
+
 int pyc_dot(const PycTensor *a, const PycTensor *b, float *out) {
     if (!a || !b || !out || !a->data || !b->data) {
         return -1;

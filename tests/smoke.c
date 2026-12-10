@@ -26,6 +26,9 @@ int main(void) {
     assert(pyc_scale(b, 0.5f, b) == 0);
     assert(b->data[0] == 1.0f && b->data[5] == 1.0f);
 
+    assert(pyc_axpy(2.0f, a, b, c) == 0);
+    assert(c->data[0] == 3.0f && c->data[5] == 3.0f);
+
     size_t v_sh[1] = {3};
     PycTensor *va = pyc_zeros(1, v_sh);
     PycTensor *vb = pyc_zeros(1, v_sh);

@@ -23,6 +23,7 @@ int        pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out);
 int        pyc_sub(const PycTensor *a, const PycTensor *b, PycTensor *out);
 int        pyc_mul(const PycTensor *a, const PycTensor *b, PycTensor *out);
 int        pyc_scale(const PycTensor *t, float alpha, PycTensor *out);
+int        pyc_axpy(float alpha, const PycTensor *x, const PycTensor *y, PycTensor *out);
 int        pyc_dot(const PycTensor *a, const PycTensor *b, float *out);
 int        pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out);
 void       pyc_relu(PycTensor *t);
