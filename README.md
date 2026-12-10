@@ -10,10 +10,10 @@ A lightweight, C-native tensor and numerical compute library inspired by PyTorch
 ## Quick Start
 
 ```bash
-cc -std=c11 -Wall -Wextra -Werror -O2 -Iinclude src/tensor.c src/ops.c tests/smoke.c -o pyc_test
-./pyc_test
+make all && make clean
 ```
 
 ## Current API (`include/pyc.h`)
 - **Allocation & Views:** `pyc_zeros`, `pyc_ones`, `pyc_reshape`, `pyc_transpose`, `pyc_free`
 - **Operations:** `pyc_add`, `pyc_sub`, `pyc_mul`, `pyc_scale`, `pyc_matmul`, `pyc_relu`
+- **Reductions:** `pyc_sum`, `pyc_mean`
