@@ -11,6 +11,10 @@ int main(void) {
     assert(pyc_add(a, b, c) == 0);
     assert(c->data[0] == 2.0f && c->data[5] == 2.0f);
 
+    float sum_val = 0.0f, mean_val = 0.0f;
+    assert(pyc_sum(c, &sum_val) == 0 && sum_val == 12.0f);
+    assert(pyc_mean(c, &mean_val) == 0 && mean_val == 2.0f);
+
     assert(pyc_sub(c, a, b) == 0);
     assert(b->data[0] == 1.0f && b->data[5] == 1.0f);
 

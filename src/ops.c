@@ -114,3 +114,24 @@ void pyc_relu(PycTensor *t) {
         }
     }
 }
+
+int pyc_sum(const PycTensor *t, float *out) {
+    if (!t || !out || !t->data || t->size == 0) {
+        return -1;
+    }
+    float acc = 0.0f;
+    for (size_t i = 0; i < t->size; i++) {
+        acc += t->data[i];
+    }
+    *out = acc;
+    return 0;
+}
+
+int pyc_mean(const PycTensor *t, float *out) {
+    float s = 0.0f;
+    if (pyc_sum(t, &s) != 0) {
+        return -1;
+    }
+    *out = s / (float)t->size;
+    return 0;
+}

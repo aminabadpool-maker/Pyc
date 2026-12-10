@@ -24,5 +24,7 @@ int        pyc_mul(const PycTensor *a, const PycTensor *b, PycTensor *out);
 int        pyc_scale(const PycTensor *t, float alpha, PycTensor *out);
 int        pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out);
 void       pyc_relu(PycTensor *t);
+int        pyc_sum(const PycTensor *t, float *out);
+int        pyc_mean(const PycTensor *t, float *out);
 
 #endif
