@@ -1,0 +1,23 @@
+#ifndef PYC_H
+#define PYC_H
+
+#include <stddef.h>
+
+typedef struct {
+    float *data;
+    size_t *shape;
+    size_t *strides;
+    size_t ndim;
+    size_t size;
+    int owns_data;
+} PycTensor;
+
+PycTensor *pyc_zeros(size_t ndim, const size_t *shape);
+PycTensor *pyc_ones(size_t ndim, const size_t *shape);
+void       pyc_free(PycTensor *t);
+
+int        pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out);
+int        pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out);
+void       pyc_relu(PycTensor *t);
+
+#endif
