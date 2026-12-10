@@ -18,6 +18,16 @@ static int check_same_shape_3(const PycTensor *a, const PycTensor *b, const PycT
     return 0;
 }
 
+int pyc_fill(PycTensor *t, float value) {
+    if (!t || !t->data) {
+        return -1;
+    }
+    for (size_t i = 0; i < t->size; i++) {
+        t->data[i] = value;
+    }
+    return 0;
+}
+
 int pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     if (check_same_shape_3(a, b, out) != 0) {
         return -1;

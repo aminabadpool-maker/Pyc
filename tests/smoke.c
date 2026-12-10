@@ -8,6 +8,8 @@ int main(void) {
     PycTensor *b = pyc_ones(2, sh2);
     PycTensor *c = pyc_zeros(2, sh2);
     assert(a && b && c);
+    assert(pyc_fill(c, 3.5f) == 0 && c->data[0] == 3.5f && c->data[5] == 3.5f);
+    assert(pyc_fill(c, 0.0f) == 0);
     assert(pyc_add(a, b, c) == 0);
     assert(c->data[0] == 2.0f && c->data[5] == 2.0f);
 

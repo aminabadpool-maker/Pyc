@@ -7,6 +7,7 @@ SRCS := src/tensor.c src/ops.c
 all: test examples
 
 test: tests/smoke.c $(SRCS)
+	mkdir -p build
 	$(CC) $(CFLAGS) $(SRCS) tests/smoke.c -o build/smoke && ./build/smoke
 
 examples: examples/linear_step.c examples/mse_step.c $(SRCS)
