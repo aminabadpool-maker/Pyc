@@ -51,11 +51,11 @@ int pyc_copy(const PycTensor *src, PycTensor *out) {
     if (!src->shape || !src->strides || !out->shape || !out->strides) {
         return -1;
     }
-    if (src->ndim != out->ndim || src->size != out->size) {
+    if (src->ndim != out->ndim || src->size != out->size || src->ndim == 0 || src->ndim > 16) {
         return -1;
     }
     for (size_t i = 0; i < src->ndim; i++) {
-        if (src->shape[i] != out->shape[i]) {
+        if (src->shape[i] != out->shape[i] || src->shape[i] == 0) {
             return -1;
         }
     }
@@ -78,8 +78,21 @@ int pyc_copy(const PycTensor *src, PycTensor *out) {
         }
         return 0;
     }
-    for (size_t i = 0; i < src->size; i++) {
-        out->data[i] = src->data[i];
+    size_t coords[16] = {0};
+    for (size_t elem = 0; elem < src->size; elem++) {
+        size_t src_off = 0, out_off = 0;
+        for (size_t d = 0; d < src->ndim; d++) {
+            src_off += coords[d] * src->strides[d];
+            out_off += coords[d] * out->strides[d];
+        }
+        out->data[out_off] = src->data[src_off];
+        for (size_t d = src->ndim; d > 0; d--) {
+            coords[d - 1]++;
+            if (coords[d - 1] < src->shape[d - 1]) {
+                break;
+            }
+            coords[d - 1] = 0;
+        }
     }
     return 0;
 }
