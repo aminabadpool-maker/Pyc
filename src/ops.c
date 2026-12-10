@@ -22,6 +22,9 @@ int pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     if (!a || !b || !out || !a->data || !b->data || !out->data) {
         return -1;
     }
+    if (!a->shape || !a->strides || !b->shape || !b->strides || !out->shape || !out->strides) {
+        return -1;
+    }
     if (a->ndim != 2 || b->ndim != 2 || out->ndim != 2) {
         return -1;
     }
@@ -32,15 +35,21 @@ int pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
         return -1;
     }
 
-    for (size_t i = 0; i < m * n; i++) {
-        out->data[i] = 0.0f;
+    size_t sa0 = a->strides[0], sa1 = a->strides[1];
+    size_t sb0 = b->strides[0], sb1 = b->strides[1];
+    size_t so0 = out->strides[0], so1 = out->strides[1];
+
+    for (size_t i = 0; i < m; i++) {
+        for (size_t j = 0; j < n; j++) {
+            out->data[i * so0 + j * so1] = 0.0f;
+        }
     }
 
     for (size_t i = 0; i < m; i++) {
         for (size_t p = 0; p < k; p++) {
-            float av = a->data[i * k + p];
+            float av = a->data[i * sa0 + p * sa1];
             for (size_t j = 0; j < n; j++) {
-                out->data[i * n + j] += av * b->data[p * n + j];
+                out->data[i * so0 + j * so1] += av * b->data[p * sb0 + j * sb1];
             }
         }
     }

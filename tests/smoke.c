@@ -26,10 +26,27 @@ int main(void) {
     assert(pyc_matmul(ma, mb, mc) == 0);
     assert(mc->data[0] == 3.0f);
 
+    /* Test strided matmul on transposed tensor:
+       orig [2, 3]: [1, 2, 3; 4, 5, 6]
+       transposed [3, 2]: [1, 4; 2, 5; 3, 6]
+       [3, 2] * [2, 2] (ones) -> row sums [5, 7, 9] */
+    size_t orig_sh[2] = {2, 3};
+    PycTensor *orig = pyc_zeros(2, orig_sh);
+    for (size_t i = 0; i < 6; i++) {
+        orig->data[i] = (float)(i + 1);
+    }
+    PycTensor *orig_t = pyc_transpose(orig);
+    size_t rhs_sh[2] = {2, 2}, res_sh[2] = {3, 2};
+    PycTensor *rhs = pyc_ones(2, rhs_sh);
+    PycTensor *res = pyc_zeros(2, res_sh);
+    assert(pyc_matmul(orig_t, rhs, res) == 0);
+    assert(res->data[0] == 5.0f && res->data[2] == 7.0f && res->data[4] == 9.0f);
+
     mc->data[0] = -4.5f;
     pyc_relu(mc);
     assert(mc->data[0] == 0.0f);
 
+    pyc_free(res); pyc_free(rhs); pyc_free(orig_t); pyc_free(orig);
     pyc_free(tr); pyc_free(r);
     pyc_free(a); pyc_free(b); pyc_free(c);
     pyc_free(ma); pyc_free(mb); pyc_free(mc);
