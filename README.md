@@ -17,3 +17,9 @@ make all && make clean
 - **Allocation & Views:** `pyc_zeros`, `pyc_ones`, `pyc_reshape`, `pyc_transpose`, `pyc_free`
 - **Operations:** `pyc_fill`, `pyc_copy`, `pyc_add`, `pyc_sub`, `pyc_mul`, `pyc_scale`, `pyc_axpy`, `pyc_dot`, `pyc_matmul`, `pyc_relu`, `pyc_sigmoid`, `pyc_tanh`
 - **Reductions & Losses:** `pyc_sum`, `pyc_mean`, `pyc_mse`
+
+## Examples (`examples/`)
+- `linear_step.c`: Basic linear expression and step update with `pyc_matmul`, `pyc_sub`, and `pyc_scale`
+- `mse_step.c`: Mean squared error loss and gradient-style step update
+- `axpy_step.c`: `pyc_axpy` parameter update step
+- `mlp_step.c`: Two-layer forward pass with `pyc_matmul`, `pyc_tanh`, `pyc_sigmoid`, and `pyc_mse`
