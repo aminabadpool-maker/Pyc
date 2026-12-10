@@ -19,6 +19,7 @@ PycTensor *pyc_transpose(const PycTensor *t);
 void       pyc_free(PycTensor *t);
 
 int        pyc_fill(PycTensor *t, float value);
+int        pyc_copy(const PycTensor *src, PycTensor *out);
 int        pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out);
 int        pyc_sub(const PycTensor *a, const PycTensor *b, PycTensor *out);
 int        pyc_mul(const PycTensor *a, const PycTensor *b, PycTensor *out);

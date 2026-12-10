@@ -28,6 +28,46 @@ int pyc_fill(PycTensor *t, float value) {
     return 0;
 }
 
+int pyc_copy(const PycTensor *src, PycTensor *out) {
+    if (!src || !out || !src->data || !out->data) {
+        return -1;
+    }
+    if (!src->shape || !src->strides || !out->shape || !out->strides) {
+        return -1;
+    }
+    if (src->ndim != out->ndim || src->size != out->size) {
+        return -1;
+    }
+    for (size_t i = 0; i < src->ndim; i++) {
+        if (src->shape[i] != out->shape[i]) {
+            return -1;
+        }
+    }
+    if (src->ndim == 1) {
+        size_t n = src->shape[0];
+        size_t ss0 = src->strides[0], so0 = out->strides[0];
+        for (size_t i = 0; i < n; i++) {
+            out->data[i * so0] = src->data[i * ss0];
+        }
+        return 0;
+    }
+    if (src->ndim == 2) {
+        size_t r = src->shape[0], c = src->shape[1];
+        size_t ss0 = src->strides[0], ss1 = src->strides[1];
+        size_t so0 = out->strides[0], so1 = out->strides[1];
+        for (size_t i = 0; i < r; i++) {
+            for (size_t j = 0; j < c; j++) {
+                out->data[i * so0 + j * so1] = src->data[i * ss0 + j * ss1];
+            }
+        }
+        return 0;
+    }
+    for (size_t i = 0; i < src->size; i++) {
+        out->data[i] = src->data[i];
+    }
+    return 0;
+}
+
 int pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     if (check_same_shape_3(a, b, out) != 0) {
         return -1;
