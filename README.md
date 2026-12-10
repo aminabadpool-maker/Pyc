@@ -4,7 +4,7 @@ A lightweight, C-native tensor and numerical compute library inspired by PyTorch
 
 ## Why Pyc?
 - **C-first memory control:** Caller-provided output buffers (`out`) in operations so you can reuse memory or control allocation lifetimes.
-- **Zero-copy strided views:** `pyc_reshape` and `pyc_transpose` create views with `owns_data = 0` and updated strides, while `pyc_matmul` respects tensor strides.
+- **Zero-copy strided views:** `pyc_reshape` and `pyc_transpose` create views with `owns_data = 0` and updated strides, while `pyc_matmul` and `pyc_dot` respect tensor strides.
 - **Strict C11:** Built cleanly with `-std=c11 -Wall -Wextra -Werror -O2`.
 
 ## Quick Start
@@ -15,5 +15,5 @@ make all && make clean
 
 ## Current API (`include/pyc.h`)
 - **Allocation & Views:** `pyc_zeros`, `pyc_ones`, `pyc_reshape`, `pyc_transpose`, `pyc_free`
-- **Operations:** `pyc_add`, `pyc_sub`, `pyc_mul`, `pyc_scale`, `pyc_matmul`, `pyc_relu`
+- **Operations:** `pyc_fill`, `pyc_add`, `pyc_sub`, `pyc_mul`, `pyc_scale`, `pyc_axpy`, `pyc_dot`, `pyc_matmul`, `pyc_relu`
 - **Reductions:** `pyc_sum`, `pyc_mean`
