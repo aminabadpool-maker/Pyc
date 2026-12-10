@@ -11,6 +11,15 @@ int main(void) {
     assert(pyc_add(a, b, c) == 0);
     assert(c->data[0] == 2.0f && c->data[5] == 2.0f);
 
+    assert(pyc_sub(c, a, b) == 0);
+    assert(b->data[0] == 1.0f && b->data[5] == 1.0f);
+
+    assert(pyc_mul(c, a, b) == 0);
+    assert(b->data[0] == 2.0f && b->data[5] == 2.0f);
+
+    assert(pyc_scale(b, 0.5f, b) == 0);
+    assert(b->data[0] == 1.0f && b->data[5] == 1.0f);
+
     size_t r_shape[2] = {3, 2};
     PycTensor *r = pyc_reshape(c, 2, r_shape);
     assert(r && r->owns_data == 0 && r->shape[0] == 3 && r->shape[1] == 2);
@@ -26,10 +35,6 @@ int main(void) {
     assert(pyc_matmul(ma, mb, mc) == 0);
     assert(mc->data[0] == 3.0f);
 
-    /* Test strided matmul on transposed tensor:
-       orig [2, 3]: [1, 2, 3; 4, 5, 6]
-       transposed [3, 2]: [1, 4; 2, 5; 3, 6]
-       [3, 2] * [2, 2] (ones) -> row sums [5, 7, 9] */
     size_t orig_sh[2] = {2, 3};
     PycTensor *orig = pyc_zeros(2, orig_sh);
     for (size_t i = 0; i < 6; i++) {

@@ -1,7 +1,10 @@
 #include "pyc.h"
 
-int pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out) {
+static int check_same_shape_3(const PycTensor *a, const PycTensor *b, const PycTensor *out) {
     if (!a || !b || !out || !a->data || !b->data || !out->data) {
+        return -1;
+    }
+    if (!a->shape || !b->shape || !out->shape) {
         return -1;
     }
     if (a->ndim != b->ndim || a->ndim != out->ndim || a->size != b->size || a->size != out->size) {
@@ -12,8 +15,53 @@ int pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out) {
             return -1;
         }
     }
+    return 0;
+}
+
+int pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out) {
+    if (check_same_shape_3(a, b, out) != 0) {
+        return -1;
+    }
     for (size_t i = 0; i < a->size; i++) {
         out->data[i] = a->data[i] + b->data[i];
+    }
+    return 0;
+}
+
+int pyc_sub(const PycTensor *a, const PycTensor *b, PycTensor *out) {
+    if (check_same_shape_3(a, b, out) != 0) {
+        return -1;
+    }
+    for (size_t i = 0; i < a->size; i++) {
+        out->data[i] = a->data[i] - b->data[i];
+    }
+    return 0;
+}
+
+int pyc_mul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
+    if (check_same_shape_3(a, b, out) != 0) {
+        return -1;
+    }
+    for (size_t i = 0; i < a->size; i++) {
+        out->data[i] = a->data[i] * b->data[i];
+    }
+    return 0;
+}
+
+int pyc_scale(const PycTensor *t, float alpha, PycTensor *out) {
+    if (!t || !out || !t->data || !out->data) {
+        return -1;
+    }
+    if (!t->shape || !out->shape || t->ndim != out->ndim || t->size != out->size) {
+        return -1;
+    }
+    for (size_t i = 0; i < t->ndim; i++) {
+        if (t->shape[i] != out->shape[i]) {
+            return -1;
+        }
+    }
+    for (size_t i = 0; i < t->size; i++) {
+        out->data[i] = t->data[i] * alpha;
     }
     return 0;
 }
