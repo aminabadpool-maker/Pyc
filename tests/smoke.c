@@ -26,6 +26,17 @@ int main(void) {
     assert(pyc_scale(b, 0.5f, b) == 0);
     assert(b->data[0] == 1.0f && b->data[5] == 1.0f);
 
+    size_t v_sh[1] = {3};
+    PycTensor *va = pyc_zeros(1, v_sh);
+    PycTensor *vb = pyc_zeros(1, v_sh);
+    assert(va && vb);
+    va->data[0] = 1.0f; va->data[1] = 2.0f; va->data[2] = 3.0f;
+    vb->data[0] = 4.0f; vb->data[1] = 5.0f; vb->data[2] = 6.0f;
+    float dot_val = 0.0f;
+    assert(pyc_dot(va, vb, &dot_val) == 0 && dot_val == 32.0f);
+    pyc_free(vb);
+    pyc_free(va);
+
     size_t r_shape[2] = {3, 2};
     PycTensor *r = pyc_reshape(c, 2, r_shape);
     assert(r && r->owns_data == 0 && r->shape[0] == 3 && r->shape[1] == 2);

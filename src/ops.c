@@ -76,6 +76,27 @@ int pyc_scale(const PycTensor *t, float alpha, PycTensor *out) {
     return 0;
 }
 
+int pyc_dot(const PycTensor *a, const PycTensor *b, float *out) {
+    if (!a || !b || !out || !a->data || !b->data) {
+        return -1;
+    }
+    if (!a->shape || !a->strides || !b->shape || !b->strides) {
+        return -1;
+    }
+    if (a->ndim != 1 || b->ndim != 1 || a->shape[0] != b->shape[0] || a->shape[0] == 0) {
+        return -1;
+    }
+    size_t n = a->shape[0];
+    size_t sa0 = a->strides[0];
+    size_t sb0 = b->strides[0];
+    float acc = 0.0f;
+    for (size_t i = 0; i < n; i++) {
+        acc += a->data[i * sa0] * b->data[i * sb0];
+    }
+    *out = acc;
+    return 0;
+}
+
 int pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     if (!a || !b || !out || !a->data || !b->data || !out->data) {
         return -1;
