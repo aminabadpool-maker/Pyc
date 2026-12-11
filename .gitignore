@@ -2,3 +2,11 @@
 *.a
 *.so
 pyc_test
+build/
+*.out
+*.bak
+add_sheep_*.sh
+add_how_pyc_reached_answer.sh
+add_dim_mismatch_safe_tests.sh
+add_mit_and_repo_basics.sh
+check_pyc_status.sh
