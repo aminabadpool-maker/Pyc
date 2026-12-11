@@ -94,3 +94,15 @@ let (last_sum, last_mean, last_mse) = net.run_preset_sim(50)?;
 Run the standard C test suite with strict warnings enabled:
 make test && make clean
 ====================================================================
+
+--------------------------------------------------------------------
+6. Sample Numerical Output for TinyNet::preset_16_64_64_16 (50 steps)
+--------------------------------------------------------------------
+With preset weights/biases (w=0.02, b=0.001, wo=0.03, target=0.5) and
+input=0.05 on shape (16, 64) -> (16, 16) over 50 steps, each output
+entry is near ~0.1246 across 256 elements:
+
+- last_sum  : ~31.9040
+- last_mean : ~0.1246
+- last_mse  : ~0.1409
+====================================================================
