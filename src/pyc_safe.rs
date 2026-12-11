@@ -39,6 +39,8 @@ unsafe extern "C" {
     fn pyc_mul(a: *const PycTensor, b: *const PycTensor, out: *mut PycTensor) -> c_int;
     fn pyc_scale(t: *const PycTensor, alpha: c_float, out: *mut PycTensor) -> c_int;
     fn pyc_relu(t: *mut PycTensor);
+    fn pyc_sigmoid(t: *const PycTensor, out: *mut PycTensor) -> c_int;
+    fn pyc_tanh(t: *const PycTensor, out: *mut PycTensor) -> c_int;
 
     fn pyc_matmul(a: *const PycTensor, b: *const PycTensor, out: *mut PycTensor) -> c_int;
     fn pyc_dot(a: *const PycTensor, b: *const PycTensor, out: *mut f32) -> c_int;
@@ -128,6 +130,16 @@ impl Tensor {
         unsafe {
             pyc_relu(self.raw.as_ptr());
         }
+
+    pub fn sigmoid(&self, out: &mut Tensor) -> Result<(), PycError> {
+        let code = unsafe { pyc_sigmoid(self.raw.as_ptr(), out.raw.as_ptr()) };
+        PycError::from_code(code)
+    }
+
+    pub fn tanh(&self, out: &mut Tensor) -> Result<(), PycError> {
+        let code = unsafe { pyc_tanh(self.raw.as_ptr(), out.raw.as_ptr()) };
+        PycError::from_code(code)
+    }
     }
 
     pub fn matmul(&self, rhs: &Tensor, out: &mut Tensor) -> Result<(), PycError> {
