@@ -234,93 +234,48 @@ int pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     if (st != PYC_OK) {
         return (int)st;
     }
-    size_t m = a->shape[0];
-    size_t k = a->shape[1];
-    size_t n = b->shape[1];
-    if (b->shape[0] != k || out->shape[0] != m || out->shape[1] != n) {
-        return -1;
-    }
 
-    size_t sa0 = a->strides[0], sa1 = a->strides[1];
-    size_t sb0 = b->strides[0], sb1 = b->strides[1];
-    size_t so0 = out->strides[0], so1 = out->strides[1];
+    const size_t m = a->shape[0];
+    const size_t k_dim = a->shape[1];
+    const size_t n = b->shape[1];
 
-    if (sa0 == k && sa1 == 1 && sb0 == n && sb1 == 1 && so0 == n && so1 == 1) {
-        const size_t bs = PYC_MATMUL_TILE;
-        for (size_t idx = 0; idx < m * n; idx++) {
-            out->data[idx] = 0.0f;
-        }
+    const size_t sa0 = a->strides[0];
+    const size_t sa1 = a->strides[1];
+    const size_t sb0 = b->strides[0];
+    const size_t sb1 = b->strides[1];
+    const size_t so0 = out->strides[0];
+    const size_t so1 = out->strides[1];
 
-        for (size_t ii = 0; ii < m; ii += bs) {
-            size_t i_max = (ii + bs < m) ? (ii + bs) : m;
-            for (size_t pp = 0; pp < k; pp += bs) {
-                size_t p_max = (pp + bs < k) ? (pp + bs) : k;
-                for (size_t jj = 0; jj < n; jj += bs) {
-                    size_t j_max = (jj + bs < n) ? (jj + bs) : n;
-
-                    for (size_t i = ii; i < i_max; i++) {
-                        float *c_row = out->data + i * n;
-                        for (size_t p = pp; p < p_max; p++) {
-                            float av = a->data[i * k + p];
-                            const float *b_row = b->data + p * n;
-                            for (size_t j = jj; j < j_max; j++) {
-                                c_row[j] += av * b_row[j];
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return 0;
-    }
-
-    /* مسیر بهینه وقتی A و out پیوسته و B ترانهاده است: B_trans[j][p] در data[j * k + p] */
-    if (sa0 == k && sa1 == 1 && sb0 == 1 && sb1 == k && so0 == n && so1 == 1) {
-        const size_t bs = PYC_MATMUL_TILE;
-        for (size_t idx = 0; idx < m * n; idx++) {
-            out->data[idx] = 0.0f;
-        }
-
-        for (size_t ii = 0; ii < m; ii += bs) {
-            size_t i_max = (ii + bs < m) ? (ii + bs) : m;
-            for (size_t jj = 0; jj < n; jj += bs) {
-                size_t j_max = (jj + bs < n) ? (jj + bs) : n;
-                for (size_t pp = 0; pp < k; pp += bs) {
-                    size_t p_max = (pp + bs < k) ? (pp + bs) : k;
-
-                    for (size_t i = ii; i < i_max; i++) {
-                        const float *a_row = a->data + i * k;
-                        float *c_row = out->data + i * n;
-                        for (size_t j = jj; j < j_max; j++) {
-                            const float *bt_row = b->data + j * k;
-                            double acc = (double)c_row[j];
-                            for (size_t p = pp; p < p_max; p++) {
-                                acc += (double)a_row[p] * (double)bt_row[p];
-                            }
-                            c_row[j] = (float)acc;
-                        }
-                    }
-                }
-            }
-        }
-        return 0;
-    }
-
-    for (size_t i = 0; i < m; i++) {
-        for (size_t j = 0; j < n; j++) {
+    for (size_t i = 0; i < m; ++i) {
+        for (size_t j = 0; j < n; ++j) {
             out->data[i * so0 + j * so1] = 0.0f;
         }
     }
 
-    for (size_t i = 0; i < m; i++) {
-        for (size_t p = 0; p < k; p++) {
-            float av = a->data[i * sa0 + p * sa1];
-            for (size_t j = 0; j < n; j++) {
-                out->data[i * so0 + j * so1] += av * b->data[p * sb0 + j * sb1];
+    const size_t TILE = 32;
+    for (size_t ii = 0; ii < m; ii += TILE) {
+        const size_t i_max = (ii + TILE < m) ? (ii + TILE) : m;
+        for (size_t kk = 0; kk < k_dim; kk += TILE) {
+            const size_t k_max = (kk + TILE < k_dim) ? (kk + TILE) : k_dim;
+            for (size_t jj = 0; jj < n; jj += TILE) {
+                const size_t j_max = (jj + TILE < n) ? (jj + TILE) : n;
+
+                for (size_t i = ii; i < i_max; ++i) {
+                    const float *a_row = a->data + i * sa0;
+                    float *o_row = out->data + i * so0;
+                    for (size_t k = kk; k < k_max; ++k) {
+                        const float a_ik = a_row[k * sa1];
+                        const float *b_row = b->data + k * sb0;
+                        for (size_t j = jj; j < j_max; ++j) {
+                            o_row[j * so1] += a_ik * b_row[j * sb1];
+                        }
+                    }
+                }
             }
         }
     }
-    return 0;
+
+    return (int)PYC_OK;
 }
 
 void pyc_relu(PycTensor *t) {
