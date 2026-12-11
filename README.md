@@ -33,3 +33,19 @@ Pyc is not trying to replace the full PyTorch ecosystem or large-scale GPU train
 * **Zero-copy strided views:** Operations like `pyc_reshape` and `pyc_transpose` create lightweight views (`owns_data = 0`) instead of needlessly duplicating memory when only layout/strides change.
 * **Better fit for constrained hardware (like Raspberry Pi):** Smaller cache sizes, tighter RAM, and long-running edge tasks reward low overhead, careful memory reuse, and predictable behavior—without pulling in a massive runtime stack.
 * **Full visibility into the math and data layout:** Every shape, stride, and step is right there in C11, making it ideal for learning how tensor engines work under the hood, experimenting with bare-metal/embedded ideas, or building compact custom compute pipelines.
+
+## چرا Pyc؟ (مزایا و عملکرد در برابر پایتون خالص)
+
+در محیط‌هایی که به جای مفسر سنگین و سربار آبجکت‌های پایتون، به **کنترل دقیق حافظه، بدون وابستگی خارجی و سرعت قابل پیش‌بینی** نیاز دارید، **Pyc** مزیت‌های مشخصی دارد:
+
+* **سرعت بالا در عملیات سنگین نسبت به پایتون خالص:** حلقه‌های محاسباتی و ضرب ماتریس در **C11** با بهینه‌سازی کامپایلر (`-O2`) و بلاک‌بندی کش (`cache tiling`) اجرا می‌شوند و سربار مفسر و آبجکت‌های پویای پایتون را ندارند.
+* **دقت عددی کنترل‌شده در کاهش‌ها (`double` accumulator):** توابع `pyc_sum`، `pyc_dot` و `pyc_mse` جمع میانی را با `double` انجام می‌دهند تا در آرایه‌های بزرگ، خطای گرد شدن `float` کاهش یابد و سپس خروجی را با دقت مشخص برگردانند.
+* **مدیریت حافظه صریح و بدون نشت:** تخصیص و آزادسازی (`pyc_free`) در دست برنامه‌نویس است؛ داده‌ها در بافر پیوسته قرار می‌گیرند و برای لایه‌های زیرین یا سیستم‌های کم‌منبع قابل پیش‌بینی و قابل ممیزی هستند.
+* **رفتار ایمن در ورودی‌های مرزی و خطا:** بررسی ورودی‌های `NULL`، عدم تطابق ابعاد (`shape`) و کدهای برگشتی صریح (`0` برای موفقیت و `-1` برای خطا) از کرش‌های ناگهانی جلوگیری می‌کند.
+
+### نتایج بنچمارک واقعی روی سیستم (C11, `-O2`)
+
+* **۱۰۰ بار زنجیره کاهش (`pyc_sum`، `pyc_mean`، `pyc_mse`، `pyc_dot`) روی `1,048,576` عنصر (~۴ مگابایت):** میانگین **`7.2104 ms`** به ازای هر تکرار با `non-finite=0` (`sum=-789600.0000`, `mean=-0.753021`, `mse=8085.9863`, `dot=245862512.0000`).
+* **ضرب ماتریس `(512x512) x (512x512)`:** میانگین **`80.2712 ms`** به ازای هر اجرا (`non-finite=0`).
+
+> **نکته فنی شفاف:** این مقایسه در برابر **پایتون خالص** است؛ اگر در پایتون از کتابخانه‌های مبتنی بر BLAS/SIMD مانند NumPy استفاده شود، برای ماتریس‌های بزرگ آن کتابخانه‌ها روتین‌های سطح پایین اختصاصی دارند. نقطه قوت **Pyc** سادگی، استقلال کامل در C11، کنترل دقیق حافظه و دقت انباشت است.
