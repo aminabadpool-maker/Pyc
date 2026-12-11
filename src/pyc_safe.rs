@@ -1,4 +1,4 @@
-use std::ffi::c_int;
+use std::ffi::{c_int, c_size_t};
 use std::ptr::NonNull;
 
 #[repr(i32)]
@@ -28,8 +28,11 @@ pub struct PycTensor {
 }
 
 unsafe extern "C" {
-    fn pyc_tensor_new(ndim: usize, shape: *const usize) -> *mut PycTensor;
-    fn pyc_tensor_free(t: *mut PycTensor);
+    fn pyc_zeros(ndim: c_size_t, shape: *const c_size_t) -> *mut PycTensor;
+    fn pyc_ones(ndim: c_size_t, shape: *const c_size_t) -> *mut PycTensor;
+    fn pyc_reshape(t: *const PycTensor, ndim: c_size_t, new_shape: *const c_size_t) -> *mut PycTensor;
+    fn pyc_transpose(t: *const PycTensor) -> *mut PycTensor;
+    fn pyc_free(t: *mut PycTensor);
 
     fn pyc_matmul(a: *const PycTensor, b: *const PycTensor, out: *mut PycTensor) -> c_int;
     fn pyc_dot(a: *const PycTensor, b: *const PycTensor, out: *mut f32) -> c_int;
@@ -43,12 +46,54 @@ pub struct Tensor {
 }
 
 impl Tensor {
-    pub fn new(shape: &[usize]) -> Result<Self, PycError> {
+    pub fn zeros(shape: &[usize]) -> Result<Self, PycError> {
         if shape.is_empty() || shape.contains(&0) {
             return Err(PycError::InvalidShape);
         }
 
-        let ptr = unsafe { pyc_tensor_new(shape.len(), shape.as_ptr()) };
+        let ptr = unsafe {
+            pyc_zeros(
+                shape.len() as c_size_t,
+                shape.as_ptr() as *const c_size_t,
+            )
+        };
+        let non_null = NonNull::new(ptr).ok_or(PycError::AllocFailed)?;
+        Ok(Self { raw: non_null })
+    }
+
+    pub fn ones(shape: &[usize]) -> Result<Self, PycError> {
+        if shape.is_empty() || shape.contains(&0) {
+            return Err(PycError::InvalidShape);
+        }
+
+        let ptr = unsafe {
+            pyc_ones(
+                shape.len() as c_size_t,
+                shape.as_ptr() as *const c_size_t,
+            )
+        };
+        let non_null = NonNull::new(ptr).ok_or(PycError::AllocFailed)?;
+        Ok(Self { raw: non_null })
+    }
+
+    pub fn reshape(&self, new_shape: &[usize]) -> Result<Self, PycError> {
+        if new_shape.is_empty() || new_shape.contains(&0) {
+            return Err(PycError::InvalidShape);
+        }
+
+        let ptr = unsafe {
+            pyc_reshape(
+                self.raw.as_ptr(),
+                new_shape.len() as c_size_t,
+                new_shape.as_ptr() as *const c_size_t,
+            )
+        };
+        let non_null = NonNull::new(ptr).ok_or(PycError::AllocFailed)?;
+        Ok(Self { raw: non_null })
+    }
+
+    pub fn transpose(&self) -> Result<Self, PycError> {
+        let ptr = unsafe { pyc_transpose(self.raw.as_ptr()) };
         let non_null = NonNull::new(ptr).ok_or(PycError::AllocFailed)?;
         Ok(Self { raw: non_null })
     }
@@ -90,7 +135,7 @@ impl Tensor {
 impl Drop for Tensor {
     fn drop(&mut self) {
         unsafe {
-            pyc_tensor_free(self.raw.as_ptr());
+            pyc_free(self.raw.as_ptr());
         }
     }
 }
