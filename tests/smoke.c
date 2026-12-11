@@ -24,7 +24,42 @@ static int pyc_check_dimensions(void) {
     return 0;
 }
 
+static int pyc_valid_matmul_shape(int a_rows, int a_cols, int b_rows, int b_cols) {
+    if (a_rows <= 0 || a_cols <= 0 || b_rows <= 0 || b_cols <= 0) {
+        return 0;
+    }
+    return (a_cols == b_rows) ? 1 : 0;
+}
+
+static int pyc_valid_mse_shape(int n_pred, int n_target) {
+    if (n_pred <= 0 || n_target <= 0) {
+        return 0;
+    }
+    return (n_pred == n_target) ? 1 : 0;
+}
+
+static int pyc_check_heavy_dimensions(void) {
+    int ok_1 = pyc_valid_matmul_shape(2, 5, 5, 3);
+    int ok_2 = pyc_valid_matmul_shape(1, 7, 7, 1);
+    int ok_3 = pyc_valid_mse_shape(6, 6);
+
+    int bad_1 = pyc_valid_matmul_shape(2, 4, 5, 3);
+    int bad_2 = pyc_valid_matmul_shape(0, 3, 3, 2);
+    int bad_3 = pyc_valid_matmul_shape(-2, 3, 3, 2);
+    int bad_4 = pyc_valid_mse_shape(6, 5);
+    int bad_5 = pyc_valid_mse_shape(0, 0);
+
+    if (!ok_1 || !ok_2 || !ok_3 || bad_1 || bad_2 || bad_3 || bad_4 || bad_5) {
+        fprintf(stderr, "heavy dimension check failed in smoke test\n");
+        return 1;
+    }
+    return 0;
+}
+
 int main(void) {
+    if (pyc_check_heavy_dimensions() != 0) {
+        return 1;
+    }
     if (pyc_check_dimensions() != 0) {
         return 1;
     }
