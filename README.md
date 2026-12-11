@@ -55,3 +55,10 @@ Pyc is not trying to replace the full PyTorch ecosystem or large-scale GPU train
 * **۲۰۰ بار زنجیره کاهش (`pyc_sum`، `pyc_mean`، `pyc_mse`، `pyc_dot`) روی `1,048,576` عنصر (~۸۳۸.۹ میلیون عملیات):** میانگین **`7.1836 ms/iter`** با `non-finite=0`.
 * **ضرب ماتریس `(512x512)` پیوسته:** میانگین **`76.5608 ms/run`** برای `134.22M MACs/run` با `non-finite=0`.
 * **مسیر اختصاصی `TransB` در `pyc_matmul`:** افزودن مسیر بلاک‌بندی‌شده با انباشت `double` برای حالتی که `B` ترانهاده (`sb0 == 1 && sb1 == k`) و `A` و `out` پیوسته هستند تا دسترسی به حافظه در حلقه داخلی پیوسته بماند.
+
+## Quick Start & Tutorial
+
+- Read `tutorial.txt` for short examples covering C11 tensor operations, safe Rust `Tensor` wrappers, `StepRunner` zero-allocation loops, and `TinyNet` presets.
+- Run the C test suite with strict warnings:
+
+make test && make clean
