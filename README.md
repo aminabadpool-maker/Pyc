@@ -68,3 +68,4 @@ make test && make clean
 make test-all && make clean
 
 - Simple, plain-language cafe example: see `مثال گوسفندی.txt`.
+- Note: The name `مثال گوسفندی.txt` comes from a lighthearted cafe story where friends asked for ultra-simple, no-jargon explanations—no offense intended.
