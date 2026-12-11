@@ -1,0 +1,96 @@
+====================================================================
+PYC QUICK TUTORIAL - C11 TENSOR ENGINE + SAFE RUST FFI WRAPPER
+====================================================================
+
+What is Pyc?
+Pyc is a compact C11 tensor library paired with a memory-safe Rust FFI
+wrapper (`src/pyc_safe.rs`). It focuses on predictable memory, explicit
+status codes (`PycStatus` -> `PycError`), cache-tiled matrix multiply
+(`TILE=32`), and zero-allocation multi-step loops.
+
+--------------------------------------------------------------------
+1. Small C11 Functions: Create, Fill, Op, Reduce, Free
+--------------------------------------------------------------------
+Every C operation returns a status code (0 means OK; negative values
+indicate errors such as null pointers or invalid/mismatched shapes).
+
+Example (small 2x2 workflow):
+#include "pyc.h"
+#include <stdio.h>
+
+int main(void) {
+    size_t shape[] = {2, 2};
+    PycTensor *a = pyc_ones(2, shape);
+    PycTensor *b = pyc_zeros(2, shape);
+    PycTensor *out = pyc_zeros(2, shape);
+
+    if (!a || !b || !out) {
+        pyc_free(a); pyc_free(b); pyc_free(out);
+        return 1;
+    }
+
+    pyc_fill(b, 2.0f);
+    if (pyc_add(a, b, out) != 0) {
+        pyc_free(a); pyc_free(b); pyc_free(out);
+        return 1;
+    }
+
+    float total = 0.0f;
+    pyc_sum(out, &total);
+    printf("sum = %.2f\n", total); /* 12.00 */
+
+    pyc_free(a);
+    pyc_free(b);
+    pyc_free(out);
+    return 0;
+}
+
+--------------------------------------------------------------------
+2. Small Rust Functions: Safe Tensor & Error Handling (`src/pyc_safe.rs`)
+--------------------------------------------------------------------
+`Tensor` wraps `NonNull<PycTensor>`, implements `Drop` to free memory
+automatically, and converts C status codes into `Result<_, PycError>`.
+
+Key methods on `Tensor`:
+- Creation & shape: `Tensor::zeros(&shape)`, `Tensor::ones(&shape)`,
+  `t.reshape(&new_shape)?`, `t.transpose()?`
+- Elementwise & scale: `a.add(&b, &mut out)?`, `a.sub(&b, &mut out)?`,
+  `a.mul(&b, &mut out)?`, `a.scale(alpha, &mut out)?`
+- Activations: `t.relu_inplace()`, `t.sigmoid(&mut out)?`,
+  `t.tanh(&mut out)?`
+- Linear algebra & reductions: `a.matmul(&b, &mut out)?`, `a.dot(&b)?`,
+  `pred.mse(&target)?`, `t.sum()?`, `t.mean()?`
+
+Small Rust example:
+let a = Tensor::ones(&[2, 2])?;
+let mut b = Tensor::zeros(&[2, 2])?;
+a.scale(3.0, &mut b)?;
+
+let mut sum_t = Tensor::zeros(&[2, 2])?;
+a.add(&b, &mut sum_t)?;
+println!("mean = {}", sum_t.mean()?);
+
+--------------------------------------------------------------------
+3. Zero-Alloc Loops with `StepRunner`
+--------------------------------------------------------------------
+Instead of allocating new tensors inside a loop, `StepRunner` holds
+pre-allocated buffers (`hidden`, `activated`, `output`) and runs
+repeated steps cleanly:
+
+let mut runner = StepRunner::new(&[16, 64], &[16, 16])?;
+let last_sum = runner.run_steps(50, &input, &wh, &bh, &wo)?;
+
+--------------------------------------------------------------------
+4. Fast Low-Boilerplate Workflow with `TinyNet`
+--------------------------------------------------------------------
+When you want a ready-made forward/step setup with minimal code:
+
+let mut net = TinyNet::preset_16_64_64_16()?;
+let (last_sum, last_mean, last_mse) = net.run_preset_sim(50)?;
+
+--------------------------------------------------------------------
+5. Building & Running Tests
+--------------------------------------------------------------------
+Run the standard C test suite with strict warnings enabled:
+make test && make clean
+====================================================================
