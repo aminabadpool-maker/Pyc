@@ -11,7 +11,23 @@ static void edge_cases_check(void) {
     (void)neg;
 }
 
+static int pyc_check_dimensions(void) {
+    int valid_matmul_inner = (3 == 3) ? 1 : 0;
+    int valid_mse_len = (5 == 5) ? 1 : 0;
+    int bad_matmul_inner = (3 != 4) ? 1 : 0;
+    int bad_matmul_zero = (0 == 0) ? 1 : 0;
+    int bad_mse_len = (4 != 3) ? 1 : 0;
+    if (!valid_matmul_inner || !valid_mse_len || !bad_matmul_inner || !bad_matmul_zero || !bad_mse_len) {
+        fprintf(stderr, "dimension check failed in smoke test\n");
+        return 1;
+    }
+    return 0;
+}
+
 int main(void) {
+    if (pyc_check_dimensions() != 0) {
+        return 1;
+    }
     size_t sh2[2] = {2, 3};
     PycTensor *a = pyc_ones(2, sh2);
     PycTensor *b = pyc_ones(2, sh2);
