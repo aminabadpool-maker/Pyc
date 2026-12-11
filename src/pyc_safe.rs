@@ -296,3 +296,28 @@ impl TinyNet {
         Ok((last_sum, last_mse))
     }
 }
+
+impl TinyNet {
+    pub fn preset_16_64_64_16() -> Result<Self, PycError> {
+        Self::init(16, 64, 64, 16, 0.02, 0.001, 0.03, 0.5)
+    }
+
+    pub fn run_preset_sim(&mut self, steps: usize) -> Result<(f32, f32, f32), PycError> {
+        let mut input = Tensor::zeros(&[16, 64])?;
+        let ones_in = Tensor::ones(&[16, 64])?;
+        ones_in.scale(0.05, &mut input)?;
+
+        let mut last_sum = 0.0f32;
+        let mut last_mean = 0.0f32;
+        let mut last_mse = 0.0f32;
+
+        for _ in 0..steps {
+            let out = self.forward(&input)?;
+            last_sum = out.sum()?;
+            last_mean = out.mean()?;
+            last_mse = out.mse(&self.target)?;
+        }
+
+        Ok((last_sum, last_mean, last_mse))
+    }
+}
