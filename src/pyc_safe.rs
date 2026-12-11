@@ -183,3 +183,52 @@ impl Drop for Tensor {
         }
     }
 }
+
+pub struct StepRunner {
+    pub hidden: Tensor,
+    pub activated: Tensor,
+    pub output: Tensor,
+}
+
+impl StepRunner {
+    pub fn new(hidden_shape: &[usize], out_shape: &[usize]) -> Result<Self, PycError> {
+        let hidden = Tensor::zeros(hidden_shape)?;
+        let activated = Tensor::zeros(hidden_shape)?;
+        let output = Tensor::zeros(out_shape)?;
+        Ok(Self {
+            hidden,
+            activated,
+            output,
+        })
+    }
+
+    pub fn linear_tanh_step(
+        &mut self,
+        input: &Tensor,
+        weight_h: &Tensor,
+        bias_h: &Tensor,
+        weight_o: &Tensor,
+    ) -> Result<&Tensor, PycError> {
+        input.matmul(weight_h, &mut self.hidden)?;
+        self.hidden.add(bias_h, &mut self.hidden)?;
+        self.hidden.tanh(&mut self.activated)?;
+        self.activated.matmul(weight_o, &mut self.output)?;
+        Ok(&self.output)
+    }
+
+    pub fn run_steps(
+        &mut self,
+        steps: usize,
+        input: &Tensor,
+        weight_h: &Tensor,
+        bias_h: &Tensor,
+        weight_o: &Tensor,
+    ) -> Result<f32, PycError> {
+        let mut last_sum = 0.0f32;
+        for _ in 0..steps {
+            let out = self.linear_tanh_step(input, weight_h, bias_h, weight_o)?;
+            last_sum = out.sum()?;
+        }
+        Ok(last_sum)
+    }
+}
