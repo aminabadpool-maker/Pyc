@@ -66,6 +66,35 @@ PYC_HELPER_UNUSED static inline PycStatus pyc_check_matmul_shapes(const PycTenso
 
 
 
+static int pyc_is_contiguous(const PycTensor *t) {
+    if (!t || !t->shape || !t->strides || t->ndim == 0) {
+        return 0;
+    }
+    size_t expected = 1u;
+    for (size_t d = t->ndim; d > 0; d--) {
+        if (t->strides[d - 1] != expected) {
+            return 0;
+        }
+        if (t->shape[d - 1] > 0 && expected > ((size_t)-1) / t->shape[d - 1]) {
+            return 0;
+        }
+        expected *= t->shape[d - 1];
+    }
+    return 1;
+}
+
+static size_t pyc_linear_to_offset(const PycTensor *t, size_t linear_idx) {
+    size_t rem = linear_idx;
+    size_t off = 0u;
+    for (size_t d = t->ndim; d > 0; d--) {
+        size_t dim = t->shape[d - 1];
+        size_t coord = (dim > 0) ? (rem % dim) : 0u;
+        rem = (dim > 0) ? (rem / dim) : 0u;
+        off += coord * t->strides[d - 1];
+    }
+    return off;
+}
+
 int pyc_fill(PycTensor *t, float value) {
     PycStatus st = pyc_check_tensor_basic(t);
     if (st != PYC_OK) {
@@ -140,8 +169,17 @@ int pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     if (st != PYC_OK) {
         return (int)st;
     }
-    for (size_t i = 0; i < a->size; i++) {
-        out->data[i] = a->data[i] + b->data[i];
+    if (pyc_is_contiguous(a) && pyc_is_contiguous(b) && pyc_is_contiguous(out)) {
+        for (size_t i = 0; i < a->size; i++) {
+            out->data[i] = a->data[i] + b->data[i];
+        }
+    } else {
+        for (size_t i = 0; i < a->size; i++) {
+            size_t ia = pyc_linear_to_offset(a, i);
+            size_t ib = pyc_linear_to_offset(b, i);
+            size_t io = pyc_linear_to_offset(out, i);
+            out->data[io] = a->data[ia] + b->data[ib];
+        }
     }
     return 0;
 }
@@ -155,8 +193,17 @@ int pyc_sub(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     if (st != PYC_OK) {
         return (int)st;
     }
-    for (size_t i = 0; i < a->size; i++) {
-        out->data[i] = a->data[i] - b->data[i];
+    if (pyc_is_contiguous(a) && pyc_is_contiguous(b) && pyc_is_contiguous(out)) {
+        for (size_t i = 0; i < a->size; i++) {
+            out->data[i] = a->data[i] - b->data[i];
+        }
+    } else {
+        for (size_t i = 0; i < a->size; i++) {
+            size_t ia = pyc_linear_to_offset(a, i);
+            size_t ib = pyc_linear_to_offset(b, i);
+            size_t io = pyc_linear_to_offset(out, i);
+            out->data[io] = a->data[ia] - b->data[ib];
+        }
     }
     return 0;
 }
@@ -170,8 +217,17 @@ int pyc_mul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     if (st != PYC_OK) {
         return (int)st;
     }
-    for (size_t i = 0; i < a->size; i++) {
-        out->data[i] = a->data[i] * b->data[i];
+    if (pyc_is_contiguous(a) && pyc_is_contiguous(b) && pyc_is_contiguous(out)) {
+        for (size_t i = 0; i < a->size; i++) {
+            out->data[i] = a->data[i] * b->data[i];
+        }
+    } else {
+        for (size_t i = 0; i < a->size; i++) {
+            size_t ia = pyc_linear_to_offset(a, i);
+            size_t ib = pyc_linear_to_offset(b, i);
+            size_t io = pyc_linear_to_offset(out, i);
+            out->data[io] = a->data[ia] * b->data[ib];
+        }
     }
     return 0;
 }
@@ -363,8 +419,15 @@ int pyc_sum(const PycTensor *t, float *out) {
         return (int)st;
     }
     double acc = 0.0;
-    for (size_t i = 0; i < t->size; i++) {
-        acc += (double)t->data[i];
+    if (pyc_is_contiguous(t)) {
+        for (size_t i = 0; i < t->size; i++) {
+            acc += (double)t->data[i];
+        }
+    } else {
+        for (size_t i = 0; i < t->size; i++) {
+            size_t it = pyc_linear_to_offset(t, i);
+            acc += (double)t->data[it];
+        }
     }
     *out = (float)acc;
     return 0;
@@ -403,9 +466,18 @@ int pyc_mse(const PycTensor *pred, const PycTensor *target, float *out) {
         }
     }
     double acc = 0.0;
-    for (size_t i = 0; i < pred->size; i++) {
-        double diff = (double)pred->data[i] - (double)target->data[i];
-        acc += diff * diff;
+    if (pyc_is_contiguous(pred) && pyc_is_contiguous(target)) {
+        for (size_t i = 0; i < pred->size; i++) {
+            double diff = (double)pred->data[i] - (double)target->data[i];
+            acc += diff * diff;
+        }
+    } else {
+        for (size_t i = 0; i < pred->size; i++) {
+            size_t ip = pyc_linear_to_offset(pred, i);
+            size_t it = pyc_linear_to_offset(target, i);
+            double diff = (double)pred->data[ip] - (double)target->data[it];
+            acc += diff * diff;
+        }
     }
     *out = (float)(acc / (double)pred->size);
     return 0;

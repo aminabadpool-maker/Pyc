@@ -159,7 +159,162 @@ static int pyc_check_real_api_calls(void) {
     return 0;
 }
 
+static int pyc_check_transpose_ops(void) {
+    size_t shape_2x3[2] = {2u, 3u};
+    size_t shape_3x2[2] = {3u, 2u};
+
+    PycTensor *a = pyc_zeros(2u, shape_2x3);
+    PycTensor *b = pyc_ones(2u, shape_2x3);
+    if (!a || !b || !a->data || !b->data) {
+        fprintf(stderr, "failed allocating base tensors for transpose ops test\n");
+        pyc_free(a);
+        pyc_free(b);
+        return 1;
+    }
+
+    for (size_t i = 0; i < a->size; i++) {
+        a->data[i] = (float)(i + 1u);
+        b->data[i] = (float)((i + 1u) * 2u);
+    }
+
+    PycTensor *a_tr = pyc_transpose(a);
+    PycTensor *b_tr = pyc_transpose(b);
+    PycTensor *exp_add = pyc_zeros(2u, shape_3x2);
+    PycTensor *exp_sub = pyc_zeros(2u, shape_3x2);
+    PycTensor *exp_mul = pyc_zeros(2u, shape_3x2);
+    PycTensor *got_add = pyc_zeros(2u, shape_3x2);
+    PycTensor *got_sub = pyc_zeros(2u, shape_3x2);
+    PycTensor *got_mul = pyc_zeros(2u, shape_3x2);
+
+    if (!a_tr || !b_tr || !exp_add || !exp_sub || !exp_mul || !got_add || !got_sub || !got_mul) {
+        fprintf(stderr, "failed allocating tensors for transpose ops verification\n");
+        pyc_free(got_mul);
+        pyc_free(got_sub);
+        pyc_free(got_add);
+        pyc_free(exp_mul);
+        pyc_free(exp_sub);
+        pyc_free(exp_add);
+        pyc_free(b_tr);
+        pyc_free(a_tr);
+        pyc_free(b);
+        pyc_free(a);
+        return 1;
+    }
+
+    for (size_t r = 0; r < 3u; r++) {
+        for (size_t c = 0; c < 2u; c++) {
+            float va = a->data[c * 3u + r];
+            float vb = b->data[c * 3u + r];
+            exp_add->data[r * 2u + c] = va + vb;
+            exp_sub->data[r * 2u + c] = va - vb;
+            exp_mul->data[r * 2u + c] = va * vb;
+        }
+    }
+
+    if (pyc_add(a_tr, b_tr, got_add) != 0 || pyc_sub(a_tr, b_tr, got_sub) != 0 || pyc_mul(a_tr, b_tr, got_mul) != 0) {
+        fprintf(stderr, "pyc_add/sub/mul failed on transposed views\n");
+        pyc_free(got_mul);
+        pyc_free(got_sub);
+        pyc_free(got_add);
+        pyc_free(exp_mul);
+        pyc_free(exp_sub);
+        pyc_free(exp_add);
+        pyc_free(b_tr);
+        pyc_free(a_tr);
+        pyc_free(b);
+        pyc_free(a);
+        return 1;
+    }
+
+    for (size_t i = 0; i < exp_sub->size; i++) {
+        if (got_add->data[i] != exp_add->data[i] || got_sub->data[i] != exp_sub->data[i] || got_mul->data[i] != exp_mul->data[i]) {
+            fprintf(stderr, "mismatch in transposed add/sub/mul at index %zu\n", i);
+            pyc_free(got_mul);
+            pyc_free(got_sub);
+            pyc_free(got_add);
+            pyc_free(exp_mul);
+            pyc_free(exp_sub);
+            pyc_free(exp_add);
+            pyc_free(b_tr);
+            pyc_free(a_tr);
+            pyc_free(b);
+            pyc_free(a);
+            return 1;
+        }
+    }
+
+    float sum_tr = 0.0f;
+    float mse_tr = -1.0f;
+    float mse_exp = -1.0f;
+    if (pyc_sum(a_tr, &sum_tr) != 0 || sum_tr != 21.0f) {
+        fprintf(stderr, "pyc_sum failed on transposed view\n");
+        pyc_free(got_mul);
+        pyc_free(got_sub);
+        pyc_free(got_add);
+        pyc_free(exp_mul);
+        pyc_free(exp_sub);
+        pyc_free(exp_add);
+        pyc_free(b_tr);
+        pyc_free(a_tr);
+        pyc_free(b);
+        pyc_free(a);
+        return 1;
+    }
+
+    if (pyc_mse(a_tr, exp_add, &mse_tr) != 0 || pyc_mse(exp_sub, exp_sub, &mse_exp) != 0) {
+        fprintf(stderr, "pyc_mse failed on transposed view\n");
+        pyc_free(got_mul);
+        pyc_free(got_sub);
+        pyc_free(got_add);
+        pyc_free(exp_mul);
+        pyc_free(exp_sub);
+        pyc_free(exp_add);
+        pyc_free(b_tr);
+        pyc_free(a_tr);
+        pyc_free(b);
+        pyc_free(a);
+        return 1;
+    }
+
+    double diff_acc = 0.0;
+    for (size_t i = 0; i < exp_add->size; i++) {
+        double d = (double)a_tr->data[a_tr->strides[0] * (i / 2u) + a_tr->strides[1] * (i % 2u)] -
+                   (double)exp_add->data[i];
+        diff_acc += d * d;
+    }
+    float expected_mse = (float)(diff_acc / (double)a_tr->size);
+    if (mse_tr != expected_mse || mse_exp != 0.0f) {
+        fprintf(stderr, "mismatch in transposed pyc_mse result\n");
+        pyc_free(got_mul);
+        pyc_free(got_sub);
+        pyc_free(got_add);
+        pyc_free(exp_mul);
+        pyc_free(exp_sub);
+        pyc_free(exp_add);
+        pyc_free(b_tr);
+        pyc_free(a_tr);
+        pyc_free(b);
+        pyc_free(a);
+        return 1;
+    }
+
+    pyc_free(got_mul);
+    pyc_free(got_sub);
+    pyc_free(got_add);
+    pyc_free(exp_mul);
+    pyc_free(exp_sub);
+    pyc_free(exp_add);
+    pyc_free(b_tr);
+    pyc_free(a_tr);
+    pyc_free(b);
+    pyc_free(a);
+    return 0;
+}
+
 int main(void) {
+    if (pyc_check_transpose_ops() != 0) {
+        return 1;
+    }
     if (pyc_check_real_api_calls() != 0) {
         return 1;
     }
