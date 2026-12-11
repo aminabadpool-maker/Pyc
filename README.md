@@ -62,3 +62,7 @@ Pyc is not trying to replace the full PyTorch ecosystem or large-scale GPU train
 - Run the C test suite with strict warnings:
 
 make test && make clean
+
+- Run both C and optional Rust test suites in one command:
+
+make test-all && make clean
