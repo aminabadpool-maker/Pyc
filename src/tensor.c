@@ -10,6 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef PYC_MAX_NDIM
+#define PYC_MAX_NDIM 16u
+#endif
+
 static size_t compute_size(size_t ndim, const size_t *shape) {
     if (ndim == 0 || !shape) {
         return 0;
@@ -48,6 +52,11 @@ static PycTensor *pyc_alloc_tensor(size_t ndim, const size_t *shape, float fill_
 
     t->shape = (size_t *)malloc(ndim * sizeof(size_t));
     t->strides = (size_t *)malloc(ndim * sizeof(size_t));
+    if (size > ((size_t)-1) / sizeof(float) || ndim > ((size_t)-1) / sizeof(size_t)) {
+        pyc_free(t);
+        return NULL;
+    }
+    t->data = (float *)malloc(size * sizeof(float));
     t->data = (float *)malloc(size * sizeof(float));
     if (!t->shape || !t->strides || !t->data) {
         pyc_free(t);
@@ -79,7 +88,7 @@ PycTensor *pyc_ones(size_t ndim, const size_t *shape) {
 }
 
 PycTensor *pyc_reshape(const PycTensor *t, size_t ndim, const size_t *new_shape) {
-    if (!t || !t->data || !new_shape || ndim == 0) {
+    if (!t || !t->data || !new_shape || ndim == 0 || ndim > (size_t)PYC_MAX_NDIM) {
         return NULL;
     }
     size_t new_size = compute_size(ndim, new_shape);
