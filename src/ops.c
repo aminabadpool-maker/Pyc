@@ -172,6 +172,10 @@ int pyc_dot(const PycTensor *a, const PycTensor *b, float *out) {
 #define PYC_MATMUL_TILE 32
 #endif
 
+#ifndef PYC_MATMUL_TILE
+#define PYC_MATMUL_TILE 32
+#endif
+
 int pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     if (!a || !b || !out || !a->data || !b->data || !out->data) {
         return -1;
@@ -214,6 +218,38 @@ int pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
                             for (size_t j = jj; j < j_max; j++) {
                                 c_row[j] += av * b_row[j];
                             }
+                        }
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+
+    /* مسیر بهینه وقتی A و out پیوسته و B ترانهاده است: B_trans[j][p] در data[j * k + p] */
+    if (sa0 == k && sa1 == 1 && sb0 == 1 && sb1 == k && so0 == n && so1 == 1) {
+        const size_t bs = PYC_MATMUL_TILE;
+        for (size_t idx = 0; idx < m * n; idx++) {
+            out->data[idx] = 0.0f;
+        }
+
+        for (size_t ii = 0; ii < m; ii += bs) {
+            size_t i_max = (ii + bs < m) ? (ii + bs) : m;
+            for (size_t jj = 0; jj < n; jj += bs) {
+                size_t j_max = (jj + bs < n) ? (jj + bs) : n;
+                for (size_t pp = 0; pp < k; pp += bs) {
+                    size_t p_max = (pp + bs < k) ? (pp + bs) : k;
+
+                    for (size_t i = ii; i < i_max; i++) {
+                        const float *a_row = a->data + i * k;
+                        float *c_row = out->data + i * n;
+                        for (size_t j = jj; j < j_max; j++) {
+                            const float *bt_row = b->data + j * k;
+                            double acc = (double)c_row[j];
+                            for (size_t p = pp; p < p_max; p++) {
+                                acc += (double)a_row[p] * (double)bt_row[p];
+                            }
+                            c_row[j] = (float)acc;
                         }
                     }
                 }
