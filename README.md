@@ -66,3 +66,5 @@ make test && make clean
 - Run both C and optional Rust test suites in one command:
 
 make test-all && make clean
+
+- Simple, plain-language cafe example: see `مثال گوسفندی.txt`.
