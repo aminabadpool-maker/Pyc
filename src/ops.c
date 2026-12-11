@@ -160,13 +160,17 @@ int pyc_dot(const PycTensor *a, const PycTensor *b, float *out) {
     size_t n = a->shape[0];
     size_t sa0 = a->strides[0];
     size_t sb0 = b->strides[0];
-    float acc = 0.0f;
+    double acc = 0.0;
     for (size_t i = 0; i < n; i++) {
-        acc += a->data[i * sa0] * b->data[i * sb0];
+        acc += (double)a->data[i * sa0] * (double)b->data[i * sb0];
     }
-    *out = acc;
+    *out = (float)acc;
     return 0;
 }
+
+#ifndef PYC_MATMUL_TILE
+#define PYC_MATMUL_TILE 32
+#endif
 
 int pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     if (!a || !b || !out || !a->data || !b->data || !out->data) {
@@ -188,6 +192,35 @@ int pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     size_t sa0 = a->strides[0], sa1 = a->strides[1];
     size_t sb0 = b->strides[0], sb1 = b->strides[1];
     size_t so0 = out->strides[0], so1 = out->strides[1];
+
+    if (sa0 == k && sa1 == 1 && sb0 == n && sb1 == 1 && so0 == n && so1 == 1) {
+        const size_t bs = PYC_MATMUL_TILE;
+        for (size_t idx = 0; idx < m * n; idx++) {
+            out->data[idx] = 0.0f;
+        }
+
+        for (size_t ii = 0; ii < m; ii += bs) {
+            size_t i_max = (ii + bs < m) ? (ii + bs) : m;
+            for (size_t pp = 0; pp < k; pp += bs) {
+                size_t p_max = (pp + bs < k) ? (pp + bs) : k;
+                for (size_t jj = 0; jj < n; jj += bs) {
+                    size_t j_max = (jj + bs < n) ? (jj + bs) : n;
+
+                    for (size_t i = ii; i < i_max; i++) {
+                        float *c_row = out->data + i * n;
+                        for (size_t p = pp; p < p_max; p++) {
+                            float av = a->data[i * k + p];
+                            const float *b_row = b->data + p * n;
+                            for (size_t j = jj; j < j_max; j++) {
+                                c_row[j] += av * b_row[j];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return 0;
+    }
 
     for (size_t i = 0; i < m; i++) {
         for (size_t j = 0; j < n; j++) {
@@ -242,15 +275,18 @@ int pyc_sum(const PycTensor *t, float *out) {
     if (!t || !out || !t->data || t->size == 0) {
         return -1;
     }
-    float acc = 0.0f;
+    double acc = 0.0;
     for (size_t i = 0; i < t->size; i++) {
-        acc += t->data[i];
+        acc += (double)t->data[i];
     }
-    *out = acc;
+    *out = (float)acc;
     return 0;
 }
 
 int pyc_mean(const PycTensor *t, float *out) {
+    if (!out) {
+        return -1;
+    }
     float s = 0.0f;
     if (pyc_sum(t, &s) != 0) {
         return -1;
@@ -271,11 +307,11 @@ int pyc_mse(const PycTensor *pred, const PycTensor *target, float *out) {
             return -1;
         }
     }
-    float acc = 0.0f;
+    double acc = 0.0;
     for (size_t i = 0; i < pred->size; i++) {
-        float diff = pred->data[i] - target->data[i];
+        double diff = (double)pred->data[i] - (double)target->data[i];
         acc += diff * diff;
     }
-    *out = acc / (float)pred->size;
+    *out = (float)(acc / (double)pred->size);
     return 0;
 }
