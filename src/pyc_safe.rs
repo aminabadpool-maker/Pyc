@@ -356,3 +356,44 @@ mod tests {
         assert!(s.is_finite() && m.is_finite() && mse.is_finite());
     }
 }
+
+#[cfg(test)]
+mod dim_mismatch_matmul_and_mse_extra_tests {
+    use super::*;
+
+    #[test]
+    fn matmul_rejects_inner_dim_mismatch() {
+        let err = check_matmul_dims(2, 3, 4, 2).unwrap_err();
+        assert!(!err.is_empty());
+    }
+
+    #[test]
+    fn matmul_rejects_zero_rows_or_cols() {
+        assert!(check_matmul_dims(0, 3, 3, 2).is_err());
+        assert!(check_matmul_dims(2, 0, 0, 2).is_err());
+        assert!(check_matmul_dims(2, 3, 3, 0).is_err());
+    }
+
+    #[test]
+    fn matmul_accepts_compatible_dims() {
+        assert_eq!(check_matmul_dims(2, 3, 3, 4).unwrap(), (2, 4));
+    }
+
+    #[test]
+    fn mse_rejects_length_mismatch() {
+        let err = check_mse_dims(4, 3).unwrap_err();
+        assert!(!err.is_empty());
+    }
+
+    #[test]
+    fn mse_rejects_zero_length() {
+        assert!(check_mse_dims(0, 0).is_err());
+        assert!(check_mse_dims(3, 0).is_err());
+        assert!(check_mse_dims(0, 3).is_err());
+    }
+
+    #[test]
+    fn mse_accepts_matching_lengths() {
+        assert_eq!(check_mse_dims(5, 5).unwrap(), 5);
+    }
+}
