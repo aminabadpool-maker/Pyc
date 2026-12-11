@@ -56,42 +56,12 @@ PYC_HELPER_UNUSED static inline PycStatus pyc_check_matmul_shapes(const PycTenso
     return PYC_OK;
 }
 
-static int check_same_shape_3(const PycTensor *a, const PycTensor *b, const PycTensor *out) {
-    if (!a || !b || !out || !a->data || !b->data || !out->data) {
-        return -1;
-    }
-    if (!a->shape || !b->shape || !out->shape) {
-        return -1;
-    }
-    if (a->ndim != b->ndim || a->ndim != out->ndim || a->size != b->size || a->size != out->size) {
-        return -1;
-    }
-    for (size_t i = 0; i < a->ndim; i++) {
-        if (a->shape[i] != b->shape[i] || a->shape[i] != out->shape[i]) {
-            return -1;
-        }
-    }
-    return 0;
-}
 
-static int check_same_shape_2(const PycTensor *t, const PycTensor *out) {
-    if (!t || !out || !t->data || !out->data) {
-        return -1;
-    }
-    if (!t->shape || !out->shape || t->ndim != out->ndim || t->size != out->size) {
-        return -1;
-    }
-    for (size_t i = 0; i < t->ndim; i++) {
-        if (t->shape[i] != out->shape[i]) {
-            return -1;
-        }
-    }
-    return 0;
-}
 
 int pyc_fill(PycTensor *t, float value) {
-    if (!t || !t->data) {
-        return -1;
+    PycStatus st = pyc_check_tensor_basic(t);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     for (size_t i = 0; i < t->size; i++) {
         t->data[i] = value;
@@ -100,8 +70,9 @@ int pyc_fill(PycTensor *t, float value) {
 }
 
 int pyc_copy(const PycTensor *src, PycTensor *out) {
-    if (!src || !out || !src->data || !out->data) {
-        return -1;
+    PycStatus st = pyc_check_same_shape(src, out);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     if (!src->shape || !src->strides || !out->shape || !out->strides) {
         return -1;
@@ -153,8 +124,13 @@ int pyc_copy(const PycTensor *src, PycTensor *out) {
 }
 
 int pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out) {
-    if (check_same_shape_3(a, b, out) != 0) {
-        return -1;
+    PycStatus st = pyc_check_same_shape(a, b);
+    if (st != PYC_OK) {
+        return (int)st;
+    }
+    st = pyc_check_same_shape(a, out);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     for (size_t i = 0; i < a->size; i++) {
         out->data[i] = a->data[i] + b->data[i];
@@ -163,8 +139,13 @@ int pyc_add(const PycTensor *a, const PycTensor *b, PycTensor *out) {
 }
 
 int pyc_sub(const PycTensor *a, const PycTensor *b, PycTensor *out) {
-    if (check_same_shape_3(a, b, out) != 0) {
-        return -1;
+    PycStatus st = pyc_check_same_shape(a, b);
+    if (st != PYC_OK) {
+        return (int)st;
+    }
+    st = pyc_check_same_shape(a, out);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     for (size_t i = 0; i < a->size; i++) {
         out->data[i] = a->data[i] - b->data[i];
@@ -173,8 +154,13 @@ int pyc_sub(const PycTensor *a, const PycTensor *b, PycTensor *out) {
 }
 
 int pyc_mul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
-    if (check_same_shape_3(a, b, out) != 0) {
-        return -1;
+    PycStatus st = pyc_check_same_shape(a, b);
+    if (st != PYC_OK) {
+        return (int)st;
+    }
+    st = pyc_check_same_shape(a, out);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     for (size_t i = 0; i < a->size; i++) {
         out->data[i] = a->data[i] * b->data[i];
@@ -183,8 +169,9 @@ int pyc_mul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
 }
 
 int pyc_scale(const PycTensor *t, float alpha, PycTensor *out) {
-    if (check_same_shape_2(t, out) != 0) {
-        return -1;
+    PycStatus st = pyc_check_same_shape(t, out);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     for (size_t i = 0; i < t->size; i++) {
         out->data[i] = t->data[i] * alpha;
@@ -193,8 +180,13 @@ int pyc_scale(const PycTensor *t, float alpha, PycTensor *out) {
 }
 
 int pyc_axpy(float alpha, const PycTensor *x, const PycTensor *y, PycTensor *out) {
-    if (check_same_shape_3(x, y, out) != 0) {
-        return -1;
+    PycStatus st = pyc_check_same_shape(x, y);
+    if (st != PYC_OK) {
+        return (int)st;
+    }
+    st = pyc_check_same_shape(x, out);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     for (size_t i = 0; i < x->size; i++) {
         out->data[i] = alpha * x->data[i] + y->data[i];
@@ -332,7 +324,7 @@ int pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
 }
 
 void pyc_relu(PycTensor *t) {
-    if (!t || !t->data) {
+    if (pyc_check_tensor_basic(t) != PYC_OK) {
         return;
     }
     for (size_t i = 0; i < t->size; i++) {
@@ -343,8 +335,9 @@ void pyc_relu(PycTensor *t) {
 }
 
 int pyc_sigmoid(const PycTensor *t, PycTensor *out) {
-    if (check_same_shape_2(t, out) != 0) {
-        return -1;
+    PycStatus st = pyc_check_same_shape(t, out);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     for (size_t i = 0; i < t->size; i++) {
         float x = t->data[i];
@@ -354,8 +347,9 @@ int pyc_sigmoid(const PycTensor *t, PycTensor *out) {
 }
 
 int pyc_tanh(const PycTensor *t, PycTensor *out) {
-    if (check_same_shape_2(t, out) != 0) {
-        return -1;
+    PycStatus st = pyc_check_same_shape(t, out);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     for (size_t i = 0; i < t->size; i++) {
         out->data[i] = tanhf(t->data[i]);
