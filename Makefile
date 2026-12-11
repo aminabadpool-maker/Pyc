@@ -20,3 +20,9 @@ examples: examples/linear_step.c examples/mse_step.c examples/axpy_step.c exampl
 
 clean:
 	rm -rf build
+
+.PHONY: test-all
+test-all: test
+	@if [ -f "Cargo.toml" ] && command -v cargo >/dev/null 2>&1; then \
+		cargo test; \
+	fi
