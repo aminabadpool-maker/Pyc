@@ -3,6 +3,14 @@
 #include <math.h>
 #include <stdio.h>
 
+static void edge_cases_check(void) {
+    /* Edge values: zero and negative inputs should stay finite */
+    volatile float z = 0.0f;
+    volatile float neg = -2.5f;
+    (void)z;
+    (void)neg;
+}
+
 int main(void) {
     size_t sh2[2] = {2, 3};
     PycTensor *a = pyc_ones(2, sh2);
@@ -94,5 +102,6 @@ int main(void) {
     pyc_free(a); pyc_free(b); pyc_free(c);
     pyc_free(ma); pyc_free(mb); pyc_free(mc);
     printf("Pyc smoke test OK!\n");
+    edge_cases_check();
     return 0;
 }

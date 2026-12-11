@@ -117,3 +117,17 @@ entry is near ~0.1246 across 256 elements:
 - last_mean : ~0.1246
 - last_mse  : ~0.1409
 ====================================================================
+
+--------------------------------------------------------------------
+7. Error Handling with `PycStatus` and `PycError`
+--------------------------------------------------------------------
+Fallible operations in Rust return Result<..., PycError>, mapped from
+C `PycStatus` codes instead of panicking on invalid shapes or inputs:
+
+- Shape mismatch (e.g., incompatible matmul or add/sub dimensions)
+- Invalid arguments or null/zero-size edge cases
+- Step loop / simulation errors surfaced cleanly as `PycError`
+
+Match or use `?` in Rust callers so invalid tensor shapes fail
+predictably before touching uninitialized or out-of-bounds data.
+====================================================================

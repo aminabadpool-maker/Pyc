@@ -321,3 +321,38 @@ impl TinyNet {
         Ok((last_sum, last_mean, last_mse))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tensor_ops_and_shape_mismatch_error() {
+        let a = Tensor::ones(&[2, 2]).expect("ones 2x2 should succeed");
+        let mut b = Tensor::zeros(&[2, 2]).expect("zeros 2x2 should succeed");
+        a.scale(3.0, &mut b).expect("scale should succeed");
+
+        let mut sum_t = Tensor::zeros(&[2, 2]).expect("sum tensor should succeed");
+        a.add(&b, &mut sum_t).expect("add should succeed");
+        assert!((sum_t.mean().expect("mean") - 4.0).abs() < 1e-5);
+
+        let wrong_shape = Tensor::zeros(&[3, 2]).expect("3x2 tensor");
+        assert!(a.add(&wrong_shape, &mut sum_t).is_err());
+    }
+
+    #[test]
+    fn step_runner_and_tinynet_preset() {
+        let input = Tensor::ones(&[16, 64]).expect("input");
+        let wh = Tensor::ones(&[64, 64]).expect("wh");
+        let bh = Tensor::zeros(&[16, 64]).expect("bh");
+        let wo = Tensor::ones(&[64, 16]).expect("wo");
+
+        let mut runner = StepRunner::new(&[16, 64], &[16, 16]).expect("runner");
+        let last_sum = runner.run_steps(5, &input, &wh, &bh, &wo).expect("run_steps");
+        assert!(last_sum.is_finite());
+
+        let mut net = TinyNet::preset_16_64_64_16().expect("preset");
+        let (s, m, mse) = net.run_preset_sim(5).expect("preset sim");
+        assert!(s.is_finite() && m.is_finite() && mse.is_finite());
+    }
+}
