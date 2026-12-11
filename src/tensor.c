@@ -1,3 +1,11 @@
+/*
+ * Pyc - Open Source Project
+ * Licensed under the MIT License (see LICENSE and NOTICE files).
+ *
+ * Anyone is welcome to use, copy, modify, add to, or trim parts of this code
+ * however they like—and if you can help improve it or contribute, even better!
+ */
+
 #include "pyc.h"
 #include <stdlib.h>
 #include <string.h>

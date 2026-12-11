@@ -69,3 +69,7 @@ make test-all && make clean
 
 - Simple, plain-language cafe example: see `مثال گوسفندی.txt`.
 - Note: The name `مثال گوسفندی.txt` comes from a lighthearted cafe story where friends asked for ultra-simple, no-jargon explanations—no offense intended.
+
+## آزاد بودن و مشارکت (Open Source & Contribution)
+
+این پروژه **متن‌باز** است و تحت مجوز **MIT** منتشر شده است. هر کسی می‌تواند کدها را بردارد، تغییر بدهد، چیزی به آن اضافه کند یا هر طور که دوست دارد آن را کم و زیاد کند؛ و اگر کمکی هم بکند یا بهبودی بدهد، خیلی هم عالی و خوش‌آمد است.
