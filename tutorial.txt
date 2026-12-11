@@ -77,7 +77,18 @@ Instead of allocating new tensors inside a loop, `StepRunner` holds
 pre-allocated buffers (`hidden`, `activated`, `output`) and runs
 repeated steps cleanly:
 
+let input = Tensor::ones(&[16, 64])?;
+let wh = Tensor::ones(&[64, 64])?;
+let bh = Tensor::zeros(&[16, 64])?;
+let wo = Tensor::ones(&[64, 16])?;
+
 let mut runner = StepRunner::new(&[16, 64], &[16, 16])?;
+let last_sum = runner.run_steps(50, &input, &wh, &bh, &wo)?;
+println!("last_sum = {last_sum:.4}");
+
+// With input=1.0, wh=1.0 (64 cols), bh=0.0, wo=1.0 (64 rows -> 16 cols):
+// pre-tanh sum per hidden cell is 64.0, tanh(64.0) is ~1.0,
+// each of the 256 output cells is ~64.0, so last_sum is ~16384.0000.
 let last_sum = runner.run_steps(50, &input, &wh, &bh, &wo)?;
 
 --------------------------------------------------------------------
