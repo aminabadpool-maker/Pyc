@@ -246,13 +246,47 @@ int pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     const size_t so0 = out->strides[0];
     const size_t so1 = out->strides[1];
 
+    const int a_contig = (sa0 == k_dim && sa1 == 1);
+    const int b_contig = (sb0 == n && sb1 == 1);
+    const int o_contig = (so0 == n && so1 == 1);
+
+    const size_t TILE = 32;
+
+    if (a_contig && b_contig && o_contig) {
+        const size_t total = m * n;
+        for (size_t idx = 0; idx < total; ++idx) {
+            out->data[idx] = 0.0f;
+        }
+        for (size_t ii = 0; ii < m; ii += TILE) {
+            const size_t i_max = (ii + TILE < m) ? (ii + TILE) : m;
+            for (size_t kk = 0; kk < k_dim; kk += TILE) {
+                const size_t k_max = (kk + TILE < k_dim) ? (kk + TILE) : k_dim;
+                for (size_t jj = 0; jj < n; jj += TILE) {
+                    const size_t j_max = (jj + TILE < n) ? (jj + TILE) : n;
+
+                    for (size_t i = ii; i < i_max; ++i) {
+                        const float *a_row = a->data + i * k_dim;
+                        float *o_row = out->data + i * n;
+                        for (size_t k = kk; k < k_max; ++k) {
+                            const float a_ik = a_row[k];
+                            const float *b_row = b->data + k * n;
+                            for (size_t j = jj; j < j_max; ++j) {
+                                o_row[j] += a_ik * b_row[j];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return (int)PYC_OK;
+    }
+
     for (size_t i = 0; i < m; ++i) {
         for (size_t j = 0; j < n; ++j) {
             out->data[i * so0 + j * so1] = 0.0f;
         }
     }
 
-    const size_t TILE = 32;
     for (size_t ii = 0; ii < m; ii += TILE) {
         const size_t i_max = (ii + TILE < m) ? (ii + TILE) : m;
         for (size_t kk = 0; kk < k_dim; kk += TILE) {

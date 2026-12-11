@@ -1,4 +1,4 @@
-use std::ffi::{c_int, c_size_t};
+use std::ffi::{c_float, c_int, c_size_t};
 use std::ptr::NonNull;
 
 #[repr(i32)]
@@ -33,6 +33,12 @@ unsafe extern "C" {
     fn pyc_reshape(t: *const PycTensor, ndim: c_size_t, new_shape: *const c_size_t) -> *mut PycTensor;
     fn pyc_transpose(t: *const PycTensor) -> *mut PycTensor;
     fn pyc_free(t: *mut PycTensor);
+
+    fn pyc_add(a: *const PycTensor, b: *const PycTensor, out: *mut PycTensor) -> c_int;
+    fn pyc_sub(a: *const PycTensor, b: *const PycTensor, out: *mut PycTensor) -> c_int;
+    fn pyc_mul(a: *const PycTensor, b: *const PycTensor, out: *mut PycTensor) -> c_int;
+    fn pyc_scale(t: *const PycTensor, alpha: c_float, out: *mut PycTensor) -> c_int;
+    fn pyc_relu(t: *mut PycTensor);
 
     fn pyc_matmul(a: *const PycTensor, b: *const PycTensor, out: *mut PycTensor) -> c_int;
     fn pyc_dot(a: *const PycTensor, b: *const PycTensor, out: *mut f32) -> c_int;
@@ -96,6 +102,32 @@ impl Tensor {
         let ptr = unsafe { pyc_transpose(self.raw.as_ptr()) };
         let non_null = NonNull::new(ptr).ok_or(PycError::AllocFailed)?;
         Ok(Self { raw: non_null })
+    }
+
+    pub fn add(&self, rhs: &Tensor, out: &mut Tensor) -> Result<(), PycError> {
+        let code = unsafe { pyc_add(self.raw.as_ptr(), rhs.raw.as_ptr(), out.raw.as_ptr()) };
+        PycError::from_code(code)
+    }
+
+    pub fn sub(&self, rhs: &Tensor, out: &mut Tensor) -> Result<(), PycError> {
+        let code = unsafe { pyc_sub(self.raw.as_ptr(), rhs.raw.as_ptr(), out.raw.as_ptr()) };
+        PycError::from_code(code)
+    }
+
+    pub fn mul(&self, rhs: &Tensor, out: &mut Tensor) -> Result<(), PycError> {
+        let code = unsafe { pyc_mul(self.raw.as_ptr(), rhs.raw.as_ptr(), out.raw.as_ptr()) };
+        PycError::from_code(code)
+    }
+
+    pub fn scale(&self, alpha: f32, out: &mut Tensor) -> Result<(), PycError> {
+        let code = unsafe { pyc_scale(self.raw.as_ptr(), alpha as c_float, out.raw.as_ptr()) };
+        PycError::from_code(code)
+    }
+
+    pub fn relu_inplace(&mut self) {
+        unsafe {
+            pyc_relu(self.raw.as_ptr());
+        }
     }
 
     pub fn matmul(&self, rhs: &Tensor, out: &mut Tensor) -> Result<(), PycError> {
