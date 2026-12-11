@@ -56,7 +56,113 @@ static int pyc_check_heavy_dimensions(void) {
     return 0;
 }
 
+#include "pyc.h"
+
+static int pyc_check_real_api_calls(void) {
+    size_t shape_2x3[2] = {2u, 3u};
+    size_t shape_3x2[2] = {3u, 2u};
+    size_t shape_2x2[2] = {2u, 2u};
+    size_t shape_bad_inner[2] = {4u, 2u};
+    size_t shape_bad_size[2] = {5u, 5u};
+    size_t shape_zero[2] = {0u, 2u};
+
+    if (pyc_zeros(2u, shape_zero) != NULL || pyc_ones(2u, shape_zero) != NULL || pyc_zeros(0u, shape_2x3) != NULL) {
+        fprintf(stderr, "expected NULL on invalid zero/ndim tensor allocation\n");
+        return 1;
+    }
+
+    PycTensor *z = pyc_zeros(2u, shape_2x3);
+    PycTensor *o = pyc_ones(2u, shape_3x2);
+    PycTensor *out_mat = pyc_zeros(2u, shape_2x2);
+    if (!z || !o || !out_mat) {
+        fprintf(stderr, "failed to allocate valid tensors\n");
+        pyc_free(z);
+        pyc_free(o);
+        pyc_free(out_mat);
+        return 1;
+    }
+
+    PycTensor *tr = pyc_transpose(z);
+    PycTensor *rs = pyc_reshape(o, 2u, shape_2x3);
+    if (!tr || !rs) {
+        fprintf(stderr, "failed transpose or reshape on valid tensors\n");
+        pyc_free(tr);
+        pyc_free(rs);
+        pyc_free(z);
+        pyc_free(o);
+        pyc_free(out_mat);
+        return 1;
+    }
+
+    if (pyc_reshape(o, 2u, shape_bad_size) != NULL || pyc_transpose(NULL) != NULL) {
+        fprintf(stderr, "expected NULL on invalid reshape or NULL transpose\n");
+        pyc_free(tr);
+        pyc_free(rs);
+        pyc_free(z);
+        pyc_free(o);
+        pyc_free(out_mat);
+        return 1;
+    }
+
+    if (pyc_matmul(z, o, out_mat) != 0) {
+        fprintf(stderr, "pyc_matmul failed on compatible 2x3 and 3x2 tensors\n");
+        pyc_free(tr);
+        pyc_free(rs);
+        pyc_free(z);
+        pyc_free(o);
+        pyc_free(out_mat);
+        return 1;
+    }
+
+    PycTensor *bad_b = pyc_ones(2u, shape_bad_inner);
+    if (!bad_b || pyc_matmul(z, bad_b, out_mat) == 0 || pyc_matmul(NULL, o, out_mat) == 0) {
+        fprintf(stderr, "expected error on invalid matmul shapes or NULL input\n");
+        pyc_free(bad_b);
+        pyc_free(tr);
+        pyc_free(rs);
+        pyc_free(z);
+        pyc_free(o);
+        pyc_free(out_mat);
+        return 1;
+    }
+
+    float mse_val = -1.0f;
+    if (pyc_mse(z, z, &mse_val) != 0 || mse_val != 0.0f) {
+        fprintf(stderr, "pyc_mse failed on identical zero tensors\n");
+        pyc_free(bad_b);
+        pyc_free(tr);
+        pyc_free(rs);
+        pyc_free(z);
+        pyc_free(o);
+        pyc_free(out_mat);
+        return 1;
+    }
+
+    if (pyc_mse(z, bad_b, &mse_val) == 0 || pyc_mse(z, z, NULL) == 0) {
+        fprintf(stderr, "expected error on mismatched mse shapes or NULL out\n");
+        pyc_free(bad_b);
+        pyc_free(tr);
+        pyc_free(rs);
+        pyc_free(z);
+        pyc_free(o);
+        pyc_free(out_mat);
+        return 1;
+    }
+
+    pyc_free(bad_b);
+    pyc_free(tr);
+    pyc_free(rs);
+    pyc_free(z);
+    pyc_free(o);
+    pyc_free(out_mat);
+    pyc_free(NULL);
+    return 0;
+}
+
 int main(void) {
+    if (pyc_check_real_api_calls() != 0) {
+        return 1;
+    }
     if (pyc_check_heavy_dimensions() != 0) {
         return 1;
     }
