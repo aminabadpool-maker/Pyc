@@ -1,6 +1,61 @@
 #include "pyc.h"
 #include <math.h>
 
+
+#if defined(__GNUC__) || defined(__clang__)
+#define PYC_HELPER_UNUSED __attribute__((unused))
+#else
+#define PYC_HELPER_UNUSED
+#endif
+
+PYC_HELPER_UNUSED static inline PycStatus pyc_check_tensor_basic(const PycTensor *t) {
+    if (!t || !t->data || !t->shape || !t->strides) {
+        return PYC_ERR_NULL;
+    }
+    if (t->ndim == 0) {
+        return PYC_ERR_SHAPE;
+    }
+    return PYC_OK;
+}
+
+PYC_HELPER_UNUSED static inline PycStatus pyc_check_same_shape(const PycTensor *a, const PycTensor *b) {
+    PycStatus st = pyc_check_tensor_basic(a);
+    if (st != PYC_OK) return st;
+    st = pyc_check_tensor_basic(b);
+    if (st != PYC_OK) return st;
+
+    if (a->ndim != b->ndim) {
+        return PYC_ERR_SHAPE;
+    }
+    for (size_t d = 0; d < a->ndim; ++d) {
+        if (a->shape[d] != b->shape[d]) {
+            return PYC_ERR_SHAPE;
+        }
+    }
+    return PYC_OK;
+}
+
+PYC_HELPER_UNUSED static inline PycStatus pyc_check_matmul_shapes(const PycTensor *a,
+                                                                  const PycTensor *b,
+                                                                  const PycTensor *out) {
+    PycStatus st = pyc_check_tensor_basic(a);
+    if (st != PYC_OK) return st;
+    st = pyc_check_tensor_basic(b);
+    if (st != PYC_OK) return st;
+    st = pyc_check_tensor_basic(out);
+    if (st != PYC_OK) return st;
+
+    if (a->ndim != 2 || b->ndim != 2 || out->ndim != 2) {
+        return PYC_ERR_SHAPE;
+    }
+    if (a->shape[1] != b->shape[0] ||
+        out->shape[0] != a->shape[0] ||
+        out->shape[1] != b->shape[1]) {
+        return PYC_ERR_SHAPE;
+    }
+    return PYC_OK;
+}
+
 static int check_same_shape_3(const PycTensor *a, const PycTensor *b, const PycTensor *out) {
     if (!a || !b || !out || !a->data || !b->data || !out->data) {
         return -1;
@@ -148,8 +203,12 @@ int pyc_axpy(float alpha, const PycTensor *x, const PycTensor *y, PycTensor *out
 }
 
 int pyc_dot(const PycTensor *a, const PycTensor *b, float *out) {
-    if (!a || !b || !out || !a->data || !b->data) {
-        return -1;
+    if (!out) {
+        return (int)PYC_ERR_NULL;
+    }
+    PycStatus st = pyc_check_same_shape(a, b);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     if (!a->shape || !a->strides || !b->shape || !b->strides) {
         return -1;
@@ -177,59 +236,6 @@ int pyc_dot(const PycTensor *a, const PycTensor *b, float *out) {
 #endif
 
 
-#if defined(__GNUC__) || defined(__clang__)
-#define PYC_HELPER_UNUSED __attribute__((unused))
-#else
-#define PYC_HELPER_UNUSED
-#endif
-
-PYC_HELPER_UNUSED static inline PycStatus pyc_check_tensor_basic(const PycTensor *t) {
-    if (!t || !t->data || !t->shape || !t->strides) {
-        return PYC_ERR_NULL;
-    }
-    if (t->ndim == 0) {
-        return PYC_ERR_SHAPE;
-    }
-    return PYC_OK;
-}
-
-PYC_HELPER_UNUSED static inline PycStatus pyc_check_same_shape(const PycTensor *a, const PycTensor *b) {
-    PycStatus st = pyc_check_tensor_basic(a);
-    if (st != PYC_OK) return st;
-    st = pyc_check_tensor_basic(b);
-    if (st != PYC_OK) return st;
-
-    if (a->ndim != b->ndim) {
-        return PYC_ERR_SHAPE;
-    }
-    for (size_t d = 0; d < a->ndim; ++d) {
-        if (a->shape[d] != b->shape[d]) {
-            return PYC_ERR_SHAPE;
-        }
-    }
-    return PYC_OK;
-}
-
-PYC_HELPER_UNUSED static inline PycStatus pyc_check_matmul_shapes(const PycTensor *a,
-                                                                  const PycTensor *b,
-                                                                  const PycTensor *out) {
-    PycStatus st = pyc_check_tensor_basic(a);
-    if (st != PYC_OK) return st;
-    st = pyc_check_tensor_basic(b);
-    if (st != PYC_OK) return st;
-    st = pyc_check_tensor_basic(out);
-    if (st != PYC_OK) return st;
-
-    if (a->ndim != 2 || b->ndim != 2 || out->ndim != 2) {
-        return PYC_ERR_SHAPE;
-    }
-    if (a->shape[1] != b->shape[0] ||
-        out->shape[0] != a->shape[0] ||
-        out->shape[1] != b->shape[1]) {
-        return PYC_ERR_SHAPE;
-    }
-    return PYC_OK;
-}
 
 int pyc_matmul(const PycTensor *a, const PycTensor *b, PycTensor *out) {
     PycStatus st = pyc_check_matmul_shapes(a, b, out);
@@ -358,8 +364,12 @@ int pyc_tanh(const PycTensor *t, PycTensor *out) {
 }
 
 int pyc_sum(const PycTensor *t, float *out) {
-    if (!t || !out || !t->data || t->size == 0) {
-        return -1;
+    if (!out) {
+        return (int)PYC_ERR_NULL;
+    }
+    PycStatus st = pyc_check_tensor_basic(t);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     double acc = 0.0;
     for (size_t i = 0; i < t->size; i++) {
@@ -371,7 +381,11 @@ int pyc_sum(const PycTensor *t, float *out) {
 
 int pyc_mean(const PycTensor *t, float *out) {
     if (!out) {
-        return -1;
+        return (int)PYC_ERR_NULL;
+    }
+    PycStatus st = pyc_check_tensor_basic(t);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     float s = 0.0f;
     if (pyc_sum(t, &s) != 0) {
@@ -382,8 +396,12 @@ int pyc_mean(const PycTensor *t, float *out) {
 }
 
 int pyc_mse(const PycTensor *pred, const PycTensor *target, float *out) {
-    if (!pred || !target || !out || !pred->data || !target->data) {
-        return -1;
+    if (!out) {
+        return (int)PYC_ERR_NULL;
+    }
+    PycStatus st = pyc_check_same_shape(pred, target);
+    if (st != PYC_OK) {
+        return (int)st;
     }
     if (!pred->shape || !target->shape || pred->ndim != target->ndim || pred->size != target->size || pred->size == 0) {
         return -1;

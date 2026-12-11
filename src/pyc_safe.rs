@@ -1,0 +1,96 @@
+use std::ffi::c_int;
+use std::ptr::NonNull;
+
+#[repr(i32)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PycError {
+    NullPointer = -1,
+    InvalidShape = -2,
+    AllocFailed = -3,
+    Unknown(i32),
+}
+
+impl PycError {
+    pub fn from_code(code: c_int) -> Result<(), Self> {
+        match code {
+            0 => Ok(()),
+            -1 => Err(Self::NullPointer),
+            -2 => Err(Self::InvalidShape),
+            -3 => Err(Self::AllocFailed),
+            other => Err(Self::Unknown(other)),
+        }
+    }
+}
+
+#[repr(C)]
+pub struct PycTensor {
+    _private: [u8; 0],
+}
+
+unsafe extern "C" {
+    fn pyc_tensor_new(ndim: usize, shape: *const usize) -> *mut PycTensor;
+    fn pyc_tensor_free(t: *mut PycTensor);
+
+    fn pyc_matmul(a: *const PycTensor, b: *const PycTensor, out: *mut PycTensor) -> c_int;
+    fn pyc_dot(a: *const PycTensor, b: *const PycTensor, out: *mut f32) -> c_int;
+    fn pyc_mse(pred: *const PycTensor, target: *const PycTensor, out: *mut f32) -> c_int;
+    fn pyc_sum(t: *const PycTensor, out: *mut f32) -> c_int;
+    fn pyc_mean(t: *const PycTensor, out: *mut f32) -> c_int;
+}
+
+pub struct Tensor {
+    raw: NonNull<PycTensor>,
+}
+
+impl Tensor {
+    pub fn new(shape: &[usize]) -> Result<Self, PycError> {
+        if shape.is_empty() || shape.contains(&0) {
+            return Err(PycError::InvalidShape);
+        }
+
+        let ptr = unsafe { pyc_tensor_new(shape.len(), shape.as_ptr()) };
+        let non_null = NonNull::new(ptr).ok_or(PycError::AllocFailed)?;
+        Ok(Self { raw: non_null })
+    }
+
+    pub fn matmul(&self, rhs: &Tensor, out: &mut Tensor) -> Result<(), PycError> {
+        let code = unsafe { pyc_matmul(self.raw.as_ptr(), rhs.raw.as_ptr(), out.raw.as_ptr()) };
+        PycError::from_code(code)
+    }
+
+    pub fn dot(&self, rhs: &Tensor) -> Result<f32, PycError> {
+        let mut result: f32 = 0.0;
+        let code = unsafe { pyc_dot(self.raw.as_ptr(), rhs.raw.as_ptr(), &mut result) };
+        PycError::from_code(code)?;
+        Ok(result)
+    }
+
+    pub fn mse(&self, target: &Tensor) -> Result<f32, PycError> {
+        let mut loss: f32 = 0.0;
+        let code = unsafe { pyc_mse(self.raw.as_ptr(), target.raw.as_ptr(), &mut loss) };
+        PycError::from_code(code)?;
+        Ok(loss)
+    }
+
+    pub fn sum(&self) -> Result<f32, PycError> {
+        let mut total: f32 = 0.0;
+        let code = unsafe { pyc_sum(self.raw.as_ptr(), &mut total) };
+        PycError::from_code(code)?;
+        Ok(total)
+    }
+
+    pub fn mean(&self) -> Result<f32, PycError> {
+        let mut avg: f32 = 0.0;
+        let code = unsafe { pyc_mean(self.raw.as_ptr(), &mut avg) };
+        PycError::from_code(code)?;
+        Ok(avg)
+    }
+}
+
+impl Drop for Tensor {
+    fn drop(&mut self) {
+        unsafe {
+            pyc_tensor_free(self.raw.as_ptr());
+        }
+    }
+}
