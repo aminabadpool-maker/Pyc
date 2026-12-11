@@ -232,3 +232,67 @@ impl StepRunner {
         Ok(last_sum)
     }
 }
+
+pub struct TinyNet {
+    pub wh: Tensor,
+    pub bh: Tensor,
+    pub wo: Tensor,
+    pub target: Tensor,
+    runner: StepRunner,
+}
+
+impl TinyNet {
+    pub fn init(
+        batch: usize,
+        in_dim: usize,
+        hid_dim: usize,
+        out_dim: usize,
+        w_val: f32,
+        b_val: f32,
+        wo_val: f32,
+        target_val: f32,
+    ) -> Result<Self, PycError> {
+        let mut wh = Tensor::ones(&[in_dim, hid_dim])?;
+        let mut bh = Tensor::zeros(&[batch, hid_dim])?;
+        let mut wo = Tensor::ones(&[hid_dim, out_dim])?;
+        let mut target = Tensor::zeros(&[batch, out_dim])?;
+
+        let scale_wh = Tensor::ones(&[in_dim, hid_dim])?;
+        scale_wh.scale(w_val, &mut wh)?;
+
+        let ones_bh = Tensor::ones(&[batch, hid_dim])?;
+        ones_bh.scale(b_val, &mut bh)?;
+
+        let ones_wo = Tensor::ones(&[hid_dim, out_dim])?;
+        ones_wo.scale(wo_val, &mut wo)?;
+
+        let ones_tgt = Tensor::ones(&[batch, out_dim])?;
+        ones_tgt.scale(target_val, &mut target)?;
+
+        let runner = StepRunner::new(&[batch, hid_dim], &[batch, out_dim])?;
+
+        Ok(Self {
+            wh,
+            bh,
+            wo,
+            target,
+            runner,
+        })
+    }
+
+    pub fn forward(&mut self, input: &Tensor) -> Result<&Tensor, PycError> {
+        self.runner
+            .linear_tanh_step(input, &self.wh, &self.bh, &self.wo)
+    }
+
+    pub fn train_steps(&mut self, input: &Tensor, steps: usize) -> Result<(f32, f32), PycError> {
+        let mut last_sum = 0.0f32;
+        let mut last_mse = 0.0f32;
+        for _ in 0..steps {
+            let out = self.forward(input)?;
+            last_sum = out.sum()?;
+            last_mse = out.mse(&self.target)?;
+        }
+        Ok((last_sum, last_mse))
+    }
+}
