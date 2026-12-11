@@ -311,7 +311,82 @@ static int pyc_check_transpose_ops(void) {
     return 0;
 }
 
+#include <math.h>
+
+static int pyc_check_weakness_audit(void) {
+    size_t shape_2x2[2] = {2u, 2u};
+    PycTensor *a = pyc_zeros(2u, shape_2x2);
+    PycTensor *b = pyc_zeros(2u, shape_2x2);
+    if (!a || !b || !a->data || !b->data) {
+        fprintf(stderr, "weakness probe: failed allocating base tensors\n");
+        pyc_free(a);
+        pyc_free(b);
+        return 1;
+    }
+
+    for (size_t i = 0; i < 4u; i++) {
+        a->data[i] = (float)(i + 1u);
+        b->data[i] = (float)((i + 1u) * 10u);
+    }
+
+    /* 1. Aliasing / in-place check: out == a */
+    if (pyc_add(a, b, a) != 0 || a->data[0] != 11.0f || a->data[3] != 44.0f) {
+        fprintf(stderr, "weakness probe: aliasing pyc_add(a, b, a) failed\n");
+        pyc_free(a);
+        pyc_free(b);
+        return 1;
+    }
+
+    /* 2. Transposed view check on pyc_mean */
+    PycTensor *a_tr = pyc_transpose(a);
+    float mean_orig = 0.0f, mean_tr = 0.0f;
+    if (!a_tr || pyc_mean(a, &mean_orig) != 0 || pyc_mean(a_tr, &mean_tr) != 0) {
+        fprintf(stderr, "weakness probe: pyc_mean on transpose failed\n");
+        pyc_free(a_tr);
+        pyc_free(a);
+        pyc_free(b);
+        return 1;
+    }
+    if (fabsf(mean_orig - mean_tr) > 1e-5f) {
+        fprintf(stderr, "weakness probe: mean mismatch between tensor and transpose (%f vs %f)\n", (double)mean_orig, (double)mean_tr);
+        pyc_free(a_tr);
+        pyc_free(a);
+        pyc_free(b);
+        return 1;
+    }
+
+    /* 3. Non-finite values (NaN / Inf) behavior check */
+    PycTensor *nan_t = pyc_zeros(2u, shape_2x2);
+    float out_val = 0.0f;
+    if (!nan_t || !nan_t->data) {
+        fprintf(stderr, "weakness probe: failed allocating nan_t\n");
+        pyc_free(nan_t);
+        pyc_free(a_tr);
+        pyc_free(a);
+        pyc_free(b);
+        return 1;
+    }
+    nan_t->data[0] = NAN;
+    if (pyc_sum(nan_t, &out_val) == 0 && isfinite(out_val)) {
+        fprintf(stderr, "weakness probe: NaN unexpectedly became finite in pyc_sum\n");
+        pyc_free(nan_t);
+        pyc_free(a_tr);
+        pyc_free(a);
+        pyc_free(b);
+        return 1;
+    }
+
+    pyc_free(nan_t);
+    pyc_free(a_tr);
+    pyc_free(a);
+    pyc_free(b);
+    return 0;
+}
+
 int main(void) {
+    if (pyc_check_weakness_audit() != 0) {
+        return 1;
+    }
     if (pyc_check_transpose_ops() != 0) {
         return 1;
     }
